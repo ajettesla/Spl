@@ -5087,21 +5087,13 @@ START: Need to search data?
 Spl/
 ├── README.md                      # Overview & navigation
 ├── INDEX.md                       # Complete table of contents
-├── spl.md                         # Unified single-file edition (all chapters + appendix)
-├── Chapter1.md                    # Events, fields, data model
-├── Chapter2.md                    # Taxonomy + execution model
-├── Chapter3.md                    # Deep syntax/semantic comparison
-├── Chapter4.md                    # Every command with classification
-├── Chapter5.md                    # Brute force, beaconing, etc.
-├── Chapter6.md                    # Pipeline design + custom commands
-├── Chapter7.md                    # This file
-├── SPL2_EP_IP.md                  # EP/IP deep dive (appendix A source)
-└── labs/
-    ├── data/auth_events.csv
-    ├── 01-search-vs-where/
-    ├── 02-command-execution/
-    ├── 03-statistical-commands/
-    └── 04-spl2-and-pipelines/
+└── spl.md                         # THE reference: all 7 chapters + EP/IP appendix (this file)
+    └── labs/
+        ├── data/auth_events.csv
+        ├── 01-search-vs-where/
+        ├── 02-command-execution/
+        ├── 03-statistical-commands/
+        └── 04-spl2-and-pipelines/
 ```
 
 ---

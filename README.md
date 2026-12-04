@@ -8,23 +8,21 @@ Most Splunk resources teach syntax in isolation. This reference teaches **decisi
 
 ## Structure
 
+The complete reference lives in a **single unified file**: [spl.md](spl.md)
+
 ```
-Part 0 — Quick Start & Navigation
-Part 1 — Foundations: Events, Fields & Data Model
-Part 2 — SPL Fundamentals: Search, Pipeline & Filtering
-Part 3 — Command Classification Taxonomy
-Part 4 — SPL vs SPL2: Deep Comparison
-Part 5 — Search Commands Reference (Classified)
-Part 6 — Time-Based Analysis & Streaming Commands
-Part 7 — Sequence & Correlation Analysis
-Part 8 — SPL2 Edge/Ingest Processor Pipeline Design
-Part 9 — Custom Commands & Python SDK
-Part 10 — Performance: tstats, tsidx & Optimization
-Part 11 — Real-World SOC Detection Patterns
-Part 12 — Reference: Decision Tables & Cheat Sheets
-Labs — Hands-on exercises with synthetic data
-ROADMAP.md — Future topics and version planning
-CONTRIBUTING.md — Contribution guidelines
+spl.md
+├── Chapter 1 — Foundations: Events, Fields, Data Model & Search Fundamentals
+├── Chapter 2 — Command Classification Taxonomy
+├── Chapter 3 — SPL vs SPL2: Deep Comparison
+├── Chapter 4 — Search Commands Reference (Classified) & Time-Based Analysis
+├── Chapter 5 — Sequence & Correlation Analysis + SOC Detection Patterns
+├── Chapter 6 — Edge/Ingest Processor Pipeline Design + Custom Commands
+├── Chapter 7 — Performance, Reference & Cheat Sheets
+└── Appendix A — SPL2 Edge Processor Deep Dive (official-doc-cited)
+
+INDEX.md — Complete table of contents (links into spl.md)
+labs/    — Hands-on exercises with synthetic data
 ```
 
 ## Key Features
@@ -38,13 +36,13 @@ CONTRIBUTING.md — Contribution guidelines
 | **SOC Patterns** | Real detection logic: brute force, beaconing, exfiltration, lateral movement |
 | **Performance Mindset** | tsidx, tstats, indexed fields, search-time vs index-time |
 
-## Quick Navigation
+## Quick Navigation (all links go into [spl.md](spl.md))
 
-- **New to Splunk?** Start with [Part 1](Part1_Foundations.md) → [Part 2](Part2_SPL_Fundamentals.md)
-- **Know SPL, learning SPL2?** Jump to [Part 4](Part4_SPL_vs_SPL2.md)
-- **Building detections?** See [Part 11](Part11_SOC_Patterns.md)
-- **Edge/Ingest Processor?** See [Part 8](Part8_Edge_Ingest_Processor.md)
-- **Command lookup?** Use [Part 5](Part5_Commands_Reference.md) or [Part 12](Part12_Reference.md)
+- **New to Splunk?** Start with [Chapter 1](spl.md#chapter-1--foundations-events-fields-data-model--search-fundamentals) → [Chapter 3](spl.md#chapter-3--spl-vs-spl2-deep-comparison)
+- **Know SPL, learning SPL2?** Jump to [Chapter 3](spl.md#chapter-3--spl-vs-spl2-deep-comparison)
+- **Building detections?** See [Chapter 5](spl.md#chapter-5--sequence--correlation-analysis--soc-detection-patterns)
+- **Edge/Ingest Processor?** See [Chapter 6](spl.md#chapter-6--edgeingest-processor-pipeline-design--custom-commands) and [Appendix A](spl.md#appendix-a--spl2-edge-processor-deep-dive)
+- **Command lookup?** Use [Chapter 4](spl.md#chapter-4--search-commands-reference-classified--time-based-analysis) or [Chapter 7 cheat sheets](spl.md#chapter-7--performance-reference--cheat-sheets)
 
 ## Command Classification Quick Reference
 
