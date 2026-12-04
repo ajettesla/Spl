@@ -3,6 +3,7 @@
 ## Quick Start & Navigation
 - [README.md](README.md) — Overview, structure, quick navigation, evidence standard, labs
 - [INDEX.md](INDEX.md) — This file: complete table of contents
+- [spl.md](spl.md) — **Unified single-file edition** — all 7 chapters + EP/IP appendix in one document
 
 ---
 
