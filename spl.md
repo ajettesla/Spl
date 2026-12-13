@@ -2005,7 +2005,9 @@ If a command compiles in Search but fails in Edge Processor:
 ```
 🟣 GENERATING | 🟢 DIST-STREAM (generating phase)
 ```
-**Purpose**: Retrieve events from index
+**Purpose**: Retrieve events from index  
+**Why**: Every pipeline needs a starting event stream; `search`/`from` is that entry point.  
+**Skepticism**: Don't use `search` as a filter mid-pipeline when `where` gives boolean expressions; don't run `search index=*` over massive indexes without a time range.
 ```spl
 # Traditional SPL (implicit)
 index=windows EventCode=4625
@@ -2021,7 +2023,9 @@ search index=windows EventCode=4625 earliest=-1h
 ```
 🟣 GENERATING | 🟢 DIST-STREAM
 ```
-**Purpose**: Retrieve from dataset (index, lookup, datamodel)
+**Purpose**: Retrieve from dataset (index, lookup, datamodel)  
+**Why**: SPL2 structured entry point with explicit dataset schema and field validation.  
+**Skepticism**: Requires the dataset to exist; cannot express arbitrary keyword search on `_raw` like `search` can.
 ```spl2
 # Pipeline
 search index=windows WHERE EventCode=4625
@@ -2038,7 +2042,9 @@ FROM lookup:my_lookup WHERE key="value"
 ```
 🟣 GENERATING | 🟢 DIST-STREAM
 ```
-**Purpose**: Load lookup table as events
+**Purpose**: Load lookup table as events  
+**Why**: Brings static reference data (allowlists, denylists, asset inventories) into the pipeline as events.  
+**Skepticism**: Large lookup tables (>100k rows) slow the query; use `defineTable()`/`match()` equivalent patterns or filter before joining.
 ```spl
 | inputlookup my_lookup
 | inputlookup my_lookup WHERE status="active"
@@ -2051,7 +2057,9 @@ FROM lookup:my_lookup WHERE key="value"
 ```
 🟣 GENERATING | 🟡 CENT-STREAM (file on search head)
 ```
-**Purpose**: Load CSV file as events
+**Purpose**: Load CSV file as events  
+**Why**: Ad-hoc ingestion of small CSV reference data without creating a lookup definition.  
+**Skepticism**: File must exist on the search head; not suitable for production recurring use — use `inputlookup` instead.
 ```spl
 | inputcsv mydata.csv
 ```
@@ -2062,7 +2070,9 @@ FROM lookup:my_lookup WHERE key="value"
 ```
 🟣 GENERATING | 🟡 CENT-STREAM
 ```
-**Purpose**: Generate synthetic events for testing
+**Purpose**: Generate synthetic events for testing  
+**Why**: Create controlled test data without needing real events; useful for validating logic and examples.  
+**Skepticism**: Never use in production detection pipelines — it produces synthetic, not real, events.
 ```spl
 | makeresults count=5
 | makeresults count=1 data="test"
@@ -2074,12 +2084,9 @@ FROM lookup:my_lookup WHERE key="value"
 ```
 🟣 GENERATING | Various
 ```
-| Command | Purpose |
-|---------|---------|
-| `metadata` | Index metadata (hosts, sources, sourcetypes) |
-| `typeahead` | Search-time typeahead |
-| `rest` | Splunk REST API query |
-| `savedsearch` | Execute saved search |
+**Purpose**: Access index metadata, typeahead suggestions, REST API, and saved searches  
+**Why**: Expose Splunk metadata and external API results as event streams for discovery and automation.  
+**Skepticism**: `rest` and `savedsearch` are centralized and can be slow; `typeahead` is for interactive UI, not detection pipelines.
 
 ---
 
@@ -2089,7 +2096,9 @@ FROM lookup:my_lookup WHERE key="value"
 ```
 🟢 DIST-STREAM
 ```
-**Purpose**: Boolean expression filter per event
+**Purpose**: Boolean expression filter per event  
+**Why**: Filter events using arbitrary expressions, field-to-field comparisons, and functions like `match()`.  
+**Skepticism**: Cannot filter on fields that don't exist on every event without `isnotnull()`; more expensive than simple `field=value` keyword filters.
 ```spl
 # SPL
 | where src_ip=dest_ip
@@ -2108,7 +2117,9 @@ WHERE src_ip=dest_ip
 ```
 🟢 DIST-STREAM
 ```
-**Purpose**: Keyword/field filter in pipeline
+**Purpose**: Keyword/field filter in pipeline  
+**Why**: Apply additional keyword or field filters after the initial generating command.  
+**Skepticism**: Redundant when the generating `search`/`where` already filtered; don't chain multiple `search` filters when `where` with `AND` is clearer.
 ```spl
 index=windows | search EventCode=4625
 index=windows | search "failed logon"
@@ -2121,7 +2132,9 @@ index=windows | search CommandLine="*powershell*"
 ```
 🟢 DIST-STREAM
 ```
-**Purpose**: PCRE filter
+**Purpose**: PCRE filter  
+**Why**: Filter events using regular expression patterns when keyword/wildcard matching isn't specific enough.  
+**Skepticism**: Not available in SPL2. More expensive than literal field=value filters — use only when you need pattern matching.
 ```spl
 | regex CommandLine="(?i)powershell.*-enc"
 | regex _raw="error|fail"
@@ -2134,7 +2147,9 @@ index=windows | search CommandLine="*powershell*"
 ```
 🟢 DIST-STREAM (search modifiers)
 ```
-**Purpose**: Case-sensitive / indexed-term matching
+**Purpose**: Case-sensitive / indexed-term matching  
+**Why**: `CASE()` forces case-sensitive keyword matching; `TERM()` matches a value as a single indexed term (faster than wildcard).  
+**Skepticism**: `TERM()` only works on indexed terms — if the value contains characters that aren't indexed separators (like `/` in paths), it won't match.
 ```spl
 search CASE("ERROR")           # Case-sensitive
 search TERM(127.0.0.1)         # Match as single indexed term
@@ -2148,7 +2163,9 @@ search TERM(127.0.0.1)         # Match as single indexed term
 ```
 🟢 DIST-STREAM
 ```
-**Purpose**: Calculate/transform fields
+**Purpose**: Calculate/transform fields  
+**Why**: Create derived fields, mask sensitive data, or compute values on the fly without changing stored data.  
+**Skepticism**: Runs on every event — expensive on high-volume streams. Complex `eval` expressions (especially regex replacements on `_raw`) can significantly slow searches.
 ```spl
 | eval normalized=lower(user)
 | eval is_admin=if(user="admin",1,0)
@@ -2162,7 +2179,9 @@ search TERM(127.0.0.1)         # Match as single indexed term
 ```
 🟢 DIST-STREAM
 ```
-**Purpose**: Regex field extraction
+**Purpose**: Regex field extraction  
+**Why**: Extract structured fields from unstructured `_raw` text using named capture groups.  
+**Skepticism**: Runs on every event; complex regex on `_raw` is expensive. Use field=value filters first to reduce event count before `rex`.
 ```spl
 | rex field=_raw "(?<ip>\d+\.\d+\.\d+\.\d+)"
 | rex field=CommandLine "(?<tool>powershell|pwsh|cscript)"
@@ -2175,6 +2194,9 @@ search TERM(127.0.0.1)         # Match as single indexed term
 ```
 🟢 DIST-STREAM
 ```
+**Purpose**: String replacement within `eval`  
+**Why**: Mask or normalize field values without changing stored data.  
+**Skepticism**: Runs on every event; regex replacement is CPU-intensive. Consider masking at ingest time (SEDCMD/INGEST_EVAL) instead of search time for repeated use.
 ```spl
 | eval _raw=replace(_raw, /CreditCard=\d+/, "CreditCard=XXXX")
 | eval message=replace(message, "error", "ERROR")
@@ -2186,6 +2208,9 @@ search TERM(127.0.0.1)         # Match as single indexed term
 ```
 🟢 DIST-STREAM
 ```
+**Purpose**: Rename fields for clarity or consistency  
+**Why**: Map cryptic source field names to human-readable names for output or downstream use.  
+**Skepticism**: Renaming doesn't change data — it only affects display. Downstream commands still reference original names unless you use the new names consistently.
 ```spl
 | rename user AS Account, host AS Endpoint
 | rename "field with spaces" AS field_no_spaces
@@ -2197,6 +2222,9 @@ search TERM(127.0.0.1)         # Match as single indexed term
 ```
 🟢 DIST-STREAM
 ```
+**Purpose**: Keep or remove fields from events  
+**Why**: Reduce memory and network transfer by discarding unused fields early in the pipeline.  
+**Skepticism**: Removing `_raw` or `_time` can break downstream commands that need them. `fields -` doesn't prevent the field from being extracted — it only removes it from output.
 ```spl
 | fields _time host user EventCode      # Keep (comma in SPL2)
 | fields - _raw _indextime              # Remove
@@ -2208,6 +2236,9 @@ search TERM(127.0.0.1)         # Match as single indexed term
 ```
 🟢 DIST-STREAM
 ```
+**Purpose**: Replace nulls or propagate last-known values  
+**Why**: Make missing values explicit for downstream comparison, or carry a value forward across events.  
+**Skepticism**: `fillnull` creates values that didn't exist — downstream `isnull()` checks will no longer distinguish truly missing from filled values. `filldown` assumes the previous event's value is relevant, which may not hold for unrelated events.
 ```spl
 | fillnull value=0 bytes
 | fillnull value="unknown" user host
@@ -2220,7 +2251,9 @@ search TERM(127.0.0.1)         # Match as single indexed term
 ```
 🟢 DIST-STREAM* (small lookups) | 🟡 CENT-STREAM (large lookups)
 ```
-**Purpose**: Enrich events from lookup table
+**Purpose**: Enrich events from lookup table  
+**Why**: Add contextual fields (reputation, asset owner, user department) from a static lookup table without scanning raw events.  
+**Skepticism**: Large lookups force centralized execution (search head only), losing indexer parallelism. `lookup` doesn't filter — it adds fields; use `where` after `lookup` to filter on enriched values.
 ```spl
 | lookup ip_reputation ip AS src_ip OUTPUT reputation, category
 | lookup user_assets user OUTPUT department, manager
@@ -2235,7 +2268,9 @@ search TERM(127.0.0.1)         # Match as single indexed term
 ```
 🟢 DIST-STREAM (windowed) | 🟡 CENT-STREAM (window=0 global=t)
 ```
-**Purpose**: Running calculations per event
+**Purpose**: Running calculations per event  
+**Why**: Compute cumulative counts, averages, or time deltas as events flow through — useful for sequence detection without losing individual events.  
+**Skepticism**: `window=0` or `global=t` forces centralized execution (all events to search head). Large windows consume significant memory on the search head.
 ```spl
 # Running count per user
 | streamstats count AS seq BY user
@@ -2258,7 +2293,9 @@ search TERM(127.0.0.1)         # Match as single indexed term
 ```
 🟡 CENT-STREAM
 ```
-**Purpose**: Aggregate + attach to every event
+**Purpose**: Aggregate + attach to every event  
+**Why**: Compute group-level statistics and attach them to each event for comparison — e.g., flag events above their host's average.  
+**Skepticism**: Centralized only — all matching events go to the search head. High-cardinality `BY` fields (e.g., `BY src_ip`) can explode memory.
 ```spl
 # Per-host average bytes
 | eventstats avg(bytes) AS host_avg BY host
@@ -2275,7 +2312,9 @@ search TERM(127.0.0.1)         # Match as single indexed term
 ```
 🟢 DIST-STREAM
 ```
-**Purpose**: Copy previous event's field value
+**Purpose**: Copy previous event's field value  
+**Why**: Compare the current event to the immediately preceding event — useful for detecting changes in process, user, or IP between consecutive events.  
+**Skepticism**: Results depend entirely on event order — always `sort 0 _time` first. With multiple events per timestamp, order is undefined.
 ```spl
 # Previous event's src_ip
 | autoregress src_ip AS prev_ip
@@ -2293,7 +2332,9 @@ search TERM(127.0.0.1)         # Match as single indexed term
 ```
 🟢 DIST-STREAM
 ```
-**Purpose**: Numeric difference from previous event
+**Purpose**: Numeric difference from previous event  
+**Why**: Compute time gaps or value changes between consecutive events — useful for detecting rapid successive actions or unusual byte deltas.  
+**Skepticism**: Requires sorted events (`sort 0 _time`) for meaningful results. Negative deltas indicate events arrived out of order or counter resets.
 ```spl
 # Time difference between events
 | sort 0 _time
@@ -2312,7 +2353,9 @@ search TERM(127.0.0.1)         # Match as single indexed term
 ```
 🟢 DIST-STREAM
 ```
-**Purpose**: Running sum
+**Purpose**: Running sum  
+**Why**: Track cumulative totals (bytes, event counts) as events flow — useful for threshold detection on running totals.  
+**Skepticism**: Requires sorted events for meaningful totals. Running sums reset on new search jobs — not persistent across searches.
 ```spl
 | accum bytes AS total_bytes
 | accum count AS event_number
@@ -2326,6 +2369,9 @@ search TERM(127.0.0.1)         # Match as single indexed term
 ```
 🟡 CENT-STREAM
 ```
+**Purpose**: Order events by field value  
+**Why**: Establish deterministic event order before sequence analysis (`streamstats`, `delta`, `transaction`).  
+**Skepticism**: Centralized only — all events go to search head. `sort` without `0` limits results (default 10,000), which can truncate your dataset. `sort 0` is expensive on large result sets.
 ```spl
 | sort -count
 | sort +_time
@@ -2340,6 +2386,9 @@ search TERM(127.0.0.1)         # Match as single indexed term
 ```
 🟡 CENT-STREAM
 ```
+**Purpose**: Return first or last N results  
+**Why**: Quick inspection of recent events or top results after sorting.  
+**Skepticism**: `head`/`tail` without prior `sort` returns arbitrary rows. Centralized only — doesn't reduce indexer workload.
 ```spl
 | head 10
 | tail 5
@@ -2352,6 +2401,9 @@ search TERM(127.0.0.1)         # Match as single indexed term
 ```
 🟡 CENT-STREAM
 ```
+**Purpose**: Reverse event order  
+**Why**: Show most recent events first without computing a sort key.  
+**Skepticism**: Centralized only. Equivalent to `sort - _time` but less flexible — can't sort by other fields.
 ```spl
 | reverse
 ```
@@ -2362,6 +2414,9 @@ search TERM(127.0.0.1)         # Match as single indexed term
 ```
 🟡 CENT-STREAM
 ```
+**Purpose**: Remove duplicate events by key  
+**Why**: Keep one representative result per key value — useful when the same event appears in multiple sources.  
+**Skepticism**: Keeps the first-seen result per key — not necessarily the newest or most complete. Centralized only. Using `dedup` after a join cannot repair inflated sums from many-to-many joins.
 ```spl
 | dedup host
 | dedup host, user
@@ -2374,6 +2429,9 @@ search TERM(127.0.0.1)         # Match as single indexed term
 ```
 🟡 CENT-STREAM
 ```
+**Purpose**: Return a random sample of events  
+**Why**: Quickly explore data characteristics without processing the full dataset.  
+**Skepticism**: Random sampling is not suitable for detection — you can miss the events that matter. Centralized only.
 ```spl
 | sampleratio 0.1        # 10% random sample
 | sample 100             # Exact count
@@ -2385,7 +2443,9 @@ search TERM(127.0.0.1)         # Match as single indexed term
 ```
 🟡 CENT-STREAM
 ```
-**Purpose**: Group events into transactions
+**Purpose**: Group events into transactions  
+**Why**: Correlate related events into a single transaction with duration, event count, and start/end times — useful for session analysis.  
+**Skepticism**: Memory intensive — one of the most expensive commands. Prefer `streamstats` for sequence detection. `maxspan`/`maxpause` misconfiguration can merge unrelated events or split related ones.
 ```spl
 | transaction user maxspan=1h maxpause=5m startswith=eval(action="login") endswith=eval(action="logout")
 ```
@@ -2399,6 +2459,9 @@ search TERM(127.0.0.1)         # Match as single indexed term
 ```
 🔴 REPORTING
 ```
+**Purpose**: Aggregate events into summary statistics  
+**Why**: Compute counts, sums, averages, and distinct counts grouped by fields — the foundation of dashboards and reports.  
+**Skepticism**: Centralized only — all events go to search head. `values()`/`list()` on high-cardinality fields can explode memory. Reporting commands cannot be followed by streaming commands.
 ```spl
 | stats count BY user, host
 | stats sum(bytes) AS total, avg(bytes) AS avg, dc(src_ip) AS uniq_ips BY host
@@ -2411,6 +2474,9 @@ search TERM(127.0.0.1)         # Match as single indexed term
 ```
 🔴 REPORTING
 ```
+**Purpose**: Pivot table aggregation  
+**Why**: Create cross-tabulated summaries (e.g., count by user × host) for table visualizations.  
+**Skepticism**: Centralized only. Two-dimensional `BY` clauses with high cardinality on both fields can produce very large result sets.
 ```spl
 | chart count BY user, host      # Pivot table
 | chart sum(bytes) BY host, _time span=1h
@@ -2422,6 +2488,9 @@ search TERM(127.0.0.1)         # Match as single indexed term
 ```
 🔴 REPORTING
 ```
+**Purpose**: Time-series aggregation for charts  
+**Why**: Produce evenly-spaced time buckets with counts or sums — the standard for line/area charts.  
+**Skepticism**: Centralized only. `span` buckets with no data produce gaps; use `useother=f` and `limit` to control result size on high-cardinality `BY` fields.
 ```spl
 | timechart span=1h count BY user
 | timechart span=5m avg(bytes) BY host
@@ -2434,6 +2503,9 @@ search TERM(127.0.0.1)         # Match as single indexed term
 ```
 🔴 REPORTING
 ```
+**Purpose**: Show most or least common field values  
+**Why**: Quickly identify top talkers, rare user agents, or infrequent processes.  
+**Skepticism**: Centralized only. `top`/`rare` on high-cardinality fields can be slow; `rare` is especially expensive as it must scan all values.
 ```spl
 | top limit=10 user
 | rare limit=5 host
@@ -2445,6 +2517,9 @@ search TERM(127.0.0.1)         # Match as single indexed term
 ```
 🔴 REPORTING (Summary Index format)
 ```
+**Purpose**: Produce summary-index-compatible output  
+**Why**: Generate pre-aggregated statistics for summary indexing — faster re-querying of historical data.  
+**Skepticism**: Centralized only. Summary index data loses individual event detail — you can only query what was pre-aggregated.
 ```spl
 | sistats count BY user, host
 | collect index=summary
@@ -2456,6 +2531,9 @@ search TERM(127.0.0.1)         # Match as single indexed term
 ```
 🔴 REPORTING
 ```
+**Purpose**: Geospatial and clustering visualizations  
+**Why**: Map events by location (`geostats`) or group similar events (`cluster`) for visual analysis.  
+**Skepticism**: Centralized only. `cluster` is computationally expensive and not suitable for large datasets or real-time detection.
 ```spl
 | geostats latfield=lat longfield=lon count BY city
 | cluster t=0.9
@@ -2469,6 +2547,9 @@ search TERM(127.0.0.1)         # Match as single indexed term
 ```
 🟠 ORCHESTRATING | 🟡 CENT-STREAM
 ```
+**Purpose**: Correlate events from two searches  
+**Why**: Combine results from a subsearch with the main pipeline on a common field.  
+**Skepticism**: Centralized only — subsearch results limited (typically 50k rows, 60 seconds). `join` is one of the slowest commands; prefer `lookup` or `eventstats` when possible.
 ```spl
 | join user [ search index=auth | stats count BY user ]
 | selfjoin user
@@ -2480,6 +2561,9 @@ search TERM(127.0.0.1)         # Match as single indexed term
 ```
 🟠 ORCHESTRATING | 🟡 CENT-STREAM
 ```
+**Purpose**: Combine results from multiple searches  
+**Why**: Append results from a second search, pipeline-computed summaries, or side-by-side columns.  
+**Skepticism**: Centralized only. `append` with subsearches is subject to subsearch limits (50k rows, 60 seconds). `appendpipe` runs aggregations on the main results — can be expensive on large result sets.
 ```spl
 | append [ search index=windows EventCode=4624 ]
 | appendpipe [ stats count ]
@@ -2492,6 +2576,9 @@ search TERM(127.0.0.1)         # Match as single indexed term
 ```
 🟠 ORCHESTRATING | 🟡 CENT-STREAM
 ```
+**Purpose**: Run a search for each input event  
+**Why**: Perform per-event lookups or secondary searches driven by values from the main pipeline.  
+**Skepticism**: Extremely expensive — runs one subsearch per input event. `maxsearches` limits the number of subsearches. Avoid on high-cardinality inputs.
 ```spl
 | map search="search index=windows user=$user$ | head 1"
 ```
@@ -2502,6 +2589,9 @@ search TERM(127.0.0.1)         # Match as single indexed term
 ```
 🟠 ORCHESTRATING | SPL2
 ```
+**Purpose**: Apply an expression to each field matching a pattern  
+**Why**: Transform multiple fields with the same expression without writing each one individually.  
+**Skepticism**: SPL2 only. Can be slow on events with many matching fields. Not available in classic SPL pipeline.
 ```spl2
 | foreach * [ eval <<FIELD>>=upper(<<FIELD>>) ]
 ```
@@ -2514,6 +2604,9 @@ search TERM(127.0.0.1)         # Match as single indexed term
 ```
 🟠 ORCHESTRATING | SPL2
 ```
+**Purpose**: Combine, compare, or find common events across datasets  
+**Why**: Set operations on multiple dataset results — useful for finding events present in one source but not another.  
+**Skepticism**: SPL2 only. Centralized orchestrating — all inputs must complete before the operation runs. Large datasets can consume significant memory.
 ```spl2
 | union [ FROM windows ], [ FROM linux ]
 | diff [ FROM windows ], [ FROM linux ]
@@ -2528,6 +2621,9 @@ search TERM(127.0.0.1)         # Match as single indexed term
 ```
 🟢 DIST-STREAM
 ```
+**Purpose**: Expand multivalue fields into separate events  
+**Why**: Turn one event with multiple values into one event per value — useful for analyzing each element of a list individually.  
+**Skepticism**: Increases event count — one event with 100 values becomes 100 events. Can explode result size on high-cardinality multivalue fields.
 ```spl
 | mvexpand user
 | mvexpand mvfield limit=100
@@ -2539,6 +2635,9 @@ search TERM(127.0.0.1)         # Match as single indexed term
 ```
 🟢 DIST-STREAM
 ```
+**Purpose**: Expand array fields into separate events  
+**Why**: Similar to `mvexpand` but for array-type fields — one event per array element.  
+**Skepticism**: Increases event count proportionally to array size. Can explode on large arrays.
 ```spl
 | expand array_field
 ```
@@ -2549,6 +2648,9 @@ search TERM(127.0.0.1)         # Match as single indexed term
 ```
 🟢 DIST-STREAM
 ```
+**Purpose**: Flatten nested objects into individual fields  
+**Why**: Convert nested JSON-like objects into flat top-level fields for easier filtering and grouping.  
+**Skepticism**: Can create many fields from deeply nested objects. Field names may collide if nested objects have same-named keys at different levels.
 ```spl
 | flatten object_field
 ```
@@ -2559,6 +2661,9 @@ search TERM(127.0.0.1)         # Match as single indexed term
 ```
 🟢 DIST-STREAM
 ```
+**Purpose**: Combine or filter multivalue fields  
+**Why**: Merge separate events back into multivalue fields, or filter which values remain in a multivalue field.  
+**Skepticism**: `mvfilter` with complex regex on multivalue fields can be slow. `mvcombine` requires events to share the same grouping fields.
 ```spl
 | mvcombine delim="," user
 | mvfilter match(user, "admin.*")
@@ -2574,6 +2679,9 @@ search TERM(127.0.0.1)         # Match as single indexed term
 ```
 🟡 CENT-STREAM
 ```
+**Purpose**: Write results to a lookup table  
+**Why**: Persist query results (e.g., asset inventories, IP allowlists) for reuse in future `lookup` operations.  
+**Skepticism**: Centralized only. Overwrites the lookup unless `append=true`. Not suitable for high-frequency writes — lookups aren't databases.
 ```spl
 | outputlookup my_lookup
 | outputlookup my_lookup append=true
@@ -2591,6 +2699,9 @@ search TERM(127.0.0.1)         # Match as single indexed term
 ```
 🟢 DIST-STREAM
 ```
+**Purpose**: Add geographic location to IP fields  
+**Why**: Enrich IP addresses with country, city, latitude/longitude for geospatial analysis.  
+**Skepticism**: Runs on every event with an IP field. GeoIP database lookups add latency — filter to relevant IPs first.
 ```spl
 | iplocation src_ip
 | iplocation dest_ip prefix=dest_
@@ -2602,6 +2713,9 @@ search TERM(127.0.0.1)         # Match as single indexed term
 ```
 🔴 REPORTING
 ```
+**Purpose**: Geospatial aggregation for maps  
+**Why**: Aggregate events by geographic location for map visualizations.  
+**Skepticism**: Centralized only. `geostats` requires latitude/longitude fields — `iplocation` must run first if starting from IPs.
 ```spl
 | geom geo_countries featureIdField=country
 | geostats latfield=lat longfield=lon count BY city
@@ -2615,6 +2729,9 @@ search TERM(127.0.0.1)         # Match as single indexed term
 ```
 🔴 REPORTING
 ```
+**Purpose**: Train and apply machine learning models  
+**Why**: Train models on historical data (`fit`) and apply them to new events (`apply`) for anomaly detection or classification.  
+**Skepticism**: Centralized only. Model training is resource-intensive; `apply` requires a trained model to exist. Not for real-time detection.
 ```spl
 | fit LogisticRegression target from feature1 feature2 INTO model_v1
 | apply model_v1
@@ -2626,6 +2743,9 @@ search TERM(127.0.0.1)         # Match as single indexed term
 ```
 🔴 REPORTING
 ```
+**Purpose**: Clustering and anomaly detection  
+**Why**: Group similar events (`kmeans`) or flag statistical outliers (`anomalydetection`) for investigation.  
+**Skepticism**: Centralized only. Both are computationally expensive and not suitable for large datasets or real-time detection pipelines.
 ```spl
 | kmeans k=3 feature1 feature2
 | anomalydetection _time, bytes
@@ -2635,12 +2755,12 @@ search TERM(127.0.0.1)         # Match as single indexed term
 
 ### 4.2.13 Pipeline-Only Commands (Edge/Ingest Processor) 🔵
 
-| Command | Purpose | Syntax |
-|---------|---------|--------|
-| `route` | Divert subset to another path | `route predicate [ \| into $dest ]` |
-| `thru` | Copy + continue main path | `thru [ \| into $dest ]` |
-| `branch` | Split into independent paths | `branch [path1], [path2], ...` |
-| `if` | Conditional processing | `if (cond) [ ... ] elseif [ ... ] else [ ... ]` |
+| Command | Purpose | Why | Skepticism |
+|---------|---------|-----|------------|
+| `route` | Divert subset to another path | Send matching events to a different destination pipeline. | Only available in Edge/Ingest Processor pipelines — not in search. |
+| `thru` | Copy + continue main path | Send a copy to a side path while continuing the main pipeline. | Copies consume additional processing resources. |
+| `branch` | Split into independent paths | Send events down multiple independent paths simultaneously. | Each branch runs independently — events in one branch don't affect others. |
+| `if` | Conditional processing | Apply different processing based on conditions. | Complex nested `if`/`elseif` chains can be hard to debug. |
 
 ```spl2
 $pipeline = | from $source
@@ -2665,7 +2785,9 @@ $pipeline = | from $source
 | **Memory** | O(1) | O(1) per event | O(groups) |
 | **Use case** | Data connectors | Enrichment, parsing, filter | Custom agg, ML |
 
-**Configuration** (`commands.conf`):
+**Why**: Extend Splunk with custom logic when built-in commands aren't enough — for proprietary parsers, enrichment, or custom aggregations.  
+**Skepticism**: Custom commands require Python SDK development and `commands.conf` deployment. Reporting custom commands are centralized — they don't distribute to indexers. Distributable streaming commands require careful state management.
+
 ```ini
 [my_streaming_cmd]
 type = streaming
