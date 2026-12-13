@@ -569,7 +569,43 @@ FROM windows
 | Field missing | `NOT user=*` | `WHERE isnull(user)` | No value at all |
 | Regex filter (SPL only) | \| `regex user="(?i)admin"` | N/A | PCRE filter command |
 | Regex evaluate | `| where match(user, "(?i)admin")` | `WHERE match(user, "(?i)admin")` | Boolean result |
+| Regex NOT match | `| where !match(user, "(?i)admin")` | `WHERE NOT match(user, "(?i)admin")` | Field does NOT match regex |
+| Regex NOT filter | `NOT regex user="(?i)admin"` | N/A | Negate regex command filter |
 | Field empty string | `user=""` | `WHERE user=""` | Empty text, field exists |
+
+### Negation with regular expressions — exclude a pattern
+
+| Pattern | Meaning | When field is missing |
+|---------|---------|----------------------|
+| `where !match(field, "pattern")` | Field does NOT match regex (boolean) | Excluded — `match()` returns `false` |
+| `NOT regex field="pattern"` | Negate regex command filter | Excluded |
+| `where match(field, "pattern")` | Field matches the regex | Excluded |
+
+```spl
+# Keep events where CommandLine does NOT contain base64-encoded PowerShell
+index=windows
+| where !match(CommandLine, "(?i)-enc\s+\w+")
+
+# Same using regex command negation (traditional SPL only)
+index=windows
+| NOT regex CommandLine="(?i)-enc\s+\w+"
+
+# Keep events where user does NOT look like a service account
+index=windows
+| where !match(user, "(?i)(svc|service)_")
+
+# Combine: failed logons NOT from known admin IPs
+index=windows EventCode=4625
+| where !match(src_ip, "^10\.0\.1\.(10|11|12)$")
+```
+
+```spl2
+FROM windows
+WHERE NOT match(CommandLine, "(?i)-enc\s+\w+")
+
+FROM windows
+WHERE NOT match(user, "(?i)(svc|service)_")
+```
 
 ```spl
 # Keep events where user exists but is not "admin"
@@ -580,12 +616,6 @@ index=windows NOT user="admin"
 
 # Keep only events missing the user field (system events, etc.)
 index=windows NOT user=*
-
-# Regex: keep events where CommandLine contains encoded command
-index=windows | regex CommandLine="(?i)encodedcommand"
-
-# SPL2 equivalent
-FROM windows | where match(CommandLine, "(?i)encodedcommand")
 ```
 
 ---
