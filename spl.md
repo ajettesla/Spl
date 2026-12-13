@@ -3682,6 +3682,228 @@ index=proxy
 
 # Splunk SPL + SPL2
 
+# Common Detection Patterns (Cross-Platform)
+
+This section documents detection patterns that appear across **SPL**, **CQL** and **YARA-L**. Each pattern shows the SPL form first, then notes how the same logic translates to CQL and YARA-L. Use these as starting points — replace field names, values and thresholds with your own environment's data.
+
+---
+
+### Pattern 1 · Allowlist / Denylist Filtering
+
+Use a lookup file to drop known-good events or flag known-bad ones.
+
+```spl
+# Denylist: known-bad IPs (inline for small sets)
+| where NOT match(src_ip, "^(10\.0\.1\.10|10\.0\.1\.11|10\.0\.1\.12)$")
+
+# Allowlist: lookup drops known-good service accounts
+| lookup svc_accounts.csv account OUTPUT found
+| where isnull(found)
+```
+
+**CQL**: `not(src_ip in [...])` or `match(file="svc_accounts.csv", ...)`  
+**YARA-L**: `%svc_accounts` reference list with `in %list` / `not($field in %list)`
+
+**When to use**: Small denylists inline; large or frequently-changing lists in a lookup file.
+
+---
+
+### Pattern 2 · IOC Matching (Threat Intelligence)
+
+Match event fields against threat-intel indicators (IPs, domains, file hashes).
+
+```spl
+| lookup ioc_feed.csv indicator AS dest_ip OUTPUT threat_type, confidence, source
+| where isnull(threat_type) == false
+```
+
+**CQL**: `match(file="ioc_feed.csv", column="indicator", field=RemoteAddressIP4, ...)`  
+**YARA-L**: `$e.target.ip in %threat_intel_ips` reference list
+
+**When to use**: When you have an external threat-feed file to match against.
+
+---
+
+### Pattern 3 · Time Series Graphs & Charts
+
+Plot event counts over time buckets.
+
+```spl
+index=auth EventCode=4625
+| bin _time span=5m
+| stats count() AS failures BY _time, user
+| sort 0 _time
+```
+
+*SPL2 equivalent:*
+
+```spl2
+FROM auth
+WHERE EventCode=4625
+| bin _time span=5m
+| stats count() AS failures BY _time, user
+| ORDER BY _time
+```
+
+**CQL**: `timeChart(span=5m, function=count(), series=User, timezone=UTC)`  
+**YARA-L**: `match: $user by 5m` with `outcome: $failures = count_distinct(metadata.id)`, chart by `window_start`
+
+**When to use**: Dashboards, trend analysis, spotting spikes over time.
+
+---
+
+### Pattern 4 · Threshold / Burst Detection
+
+Fire when N or more events occur within a time window, grouped by a key.
+
+```spl
+index=auth EventCode=4625
+| stats count() AS failures BY user
+| where failures >= 5
+```
+
+*Time-bounded:*
+
+```spl
+index=auth EventCode=4625
+| bin _time span=10m
+| stats count() AS failures BY _time, user
+| where failures >= 5
+```
+
+**CQL**: `groupBy([User], function=[count(as=failures)]) | failures >= 5`  
+**YARA-L**: `match: $user over 10m` + `condition: #fail >= 5`
+
+**When to use**: Brute force, password spray, rapid repeated actions.
+
+---
+
+### Pattern 5 · Sequence / Correlation (A then B)
+
+Detect event A followed by event B, linked by a shared key within a time window.
+
+```spl
+(index="gcaudit" "storage.objects.create")
+OR (index="gcaudit" "storage.buckets.setIamPolicy" (member=allUsers OR member=allAuthenticatedUsers))
+| transaction bucket_path maxspan=30m startswith="storage.objects.create" endswith="storage.buckets.setIamPolicy"
+| where duration > 0
+```
+
+**CQL**: `defineTable()` + `match(table=...)` with timestamp comparison  
+**YARA-L**: Separate event roles (`$write`, `$grant`) + `match: $bucket_path over 30m after $write`
+
+**When to use**: Process chains, write-then-grant, login-then-escalation.
+
+---
+
+### Pattern 6 · Baseline / Anomaly Detection
+
+Compare current activity to a historical baseline.
+
+```spl
+index=auth EventCode=4625
+| bin _time span=1h
+| stats count() AS hourly_count BY _time, user
+| eventstats avg(hourly_count) AS baseline_avg BY user
+| where hourly_count > (baseline_avg * 2)
+```
+
+**CQL**: `timeChart()` + `streamstats window=7 avg(count) AS baseline_avg`  
+**YARA-L**: `metrics.*` functions (e.g., `metrics.auth_attempts_success`) in Search
+
+**When to use**: Unusual volume, off-hours activity, deviation from a user's normal baseline.
+
+---
+
+### Pattern 7 · Geolocation & IP Intelligence
+
+Enrich IP fields with geo/ASN context and flag unexpected origins.
+
+```spl
+index=network
+| lookup geo_ips.csv ip AS dest_ip OUTPUT country, asn
+| where NOT cidrmatch("10.0.0.0/8,172.16.0.0/12,192.168.0.0/16", dest_ip)
+| where NOT country IN ("US", "CA")
+```
+
+**CQL**: `ipLocation(RemoteAddressIP4)` + `not(cidr(...))`  
+**YARA-L**: `net.ip_in_range_cidr($e.principal.ip, "10.0.0.0/8")` + reference list
+
+**When to use**: Impossible travel, connections from unexpected countries, unknown ASNs.
+
+---
+
+### Pattern 8 · Process Lineage (Parent-Child Tree)
+
+Trace a process tree: parent launched child.
+
+```spl
+index=endpoint EventCode=1 OR EventCode=3
+| autoregress process_name AS parent_name, parent_pid AS parent_pid
+| where parent_pid = ProcessId
+| stats values(child_process) BY parent_process
+```
+
+**CQL**: `selfJoinFilter(field=ProcessId, where=[...])`  
+**YARA-L**: Separate event roles (`$parent`, `$child`) linked by PID over a time window
+
+**When to use**: Living-off-the-land, process injection, suspicious parent-child pairs.
+
+---
+
+### Pattern 9 · Lateral Movement
+
+Detect an account authenticating to an unusual host.
+
+```spl
+index=auth EventCode=4624
+| stats values(dest) AS hosts BY user
+| lookup user_host_baseline.csv user OUTPUT baseline_hosts
+| where mvcount(mvfilter(isnull(match(baseline_hosts, dest)))) > 0
+```
+
+**CQL**: `defineTable(name="user_host_baseline", ...)` + `match()`  
+**YARA-L**: `not($host in %user_baseline_hosts[$user])` per-user reference list
+
+**When to use**: Pass-the-hash, RDP to new server, SSH jump hosts, unusual remote logon.
+
+---
+
+### Pattern 10 · Data Exfiltration
+
+Detect large outbound data transfers.
+
+```spl
+index=network (action=allow OR action=success)
+| stats sum(bytes_out) AS total_out, values(dest) AS dests BY user, _time
+| where total_out > 10000000
+| sort 0 -total_out
+```
+
+**CQL**: `timeChart(span=1h, function=sum(BytesOut), series=User) | sum > (baseline_avg * 5)`  
+**YARA-L**: `outcome: $outbound_bytes = sum($e.network.sent_bytes)` + threshold condition
+
+**When to use**: Large uploads, unusual external destinations, data staging before exfil.
+
+---
+
+### Pattern Selection Guide
+
+| What you want to detect | Best pattern | SPL tool | CQL tool | YARA-L tool |
+|---|---|---|---|---|
+| Block known-bad / allow known-good | Pattern 1 (List) | `lookup`, `inputlookup` | `match(file=...)` | `%list`, `in %list` |
+| Match threat-intel indicators | Pattern 2 (IOC) | `lookup` | `match()` | `%list`, `in %list` |
+| Chart counts over time | Pattern 3 (Graph) | `bin` + `stats` + `timechart` | `timeChart()` | `match: $k by 5m` |
+| N events in window | Pattern 4 (Threshold) | `stats count() BY key` | `groupBy()` + count | `match: $k over 10m` + `#e >= N` |
+| A then B sequence | Pattern 5 (Sequence) | `transaction` | `defineTable()` + `match()` | `match: $k over Xm after $a` |
+| Deviate from baseline | Pattern 6 (Baseline) | `eventstats` + `where` | `streamstats` + `eventstats` | `metrics.*` / `window.*` |
+| Geo / IP reputation | Pattern 7 (Geo) | `lookup` + `cidrmatch` | `ipLocation()` | `net.ip_in_range_cidr` |
+| Process parent-child | Pattern 8 (Lineage) | `autoregress` + `streamstats` | `selfJoinFilter()` | Separate roles + keys |
+| Unusual host for user | Pattern 9 (Lateral) | `lookup` + `stats values()` | `defineTable()` + `match()` | Reference list per user |
+| Large outbound transfer | Pattern 10 (Exfil) | `stats sum()` + `where` | `timeChart(sum(...))` | `sum()` outcome / `metrics.*` |
+
+**Cross-platform note**: All three platforms support the same detection logic; the syntax differs. Start from the investigation question (what key, what time window, what threshold), then pick the pattern and translate to your platform's syntax.
+
 # Chapter 6 — Edge/Ingest Processor Pipeline Design + Custom Commands
 
 **Part:** V — Pipeline & Ingest Processing  
