@@ -107,6 +107,18 @@ Every substantial example in this reference follows this standard:
 
 **Official documentation is the authority.** Community answers and articles are useful for learning patterns and troubleshooting, but must not override current product documentation.
 
+## Sister Repositories
+
+This reference is part of a three-repo detection-language series:
+
+| Repository | Language | Platform | Best for |
+|------------|----------|----------|----------|
+| [ajettesla/CQL](https://github.com/ajettesla/CQL) | CrowdStrike CQL | Falcon LogScale | Tag-filter queries, threat hunting, MITRE ATT&CK patterns |
+| [ajettesla/Spl](https://github.com/ajettesla/Spl) | Splunk SPL/SPL2 | Splunk Enterprise/Cloud | Command classification, SPL2 pipelines, SOC detections |
+| [ajettesla/yara-l-Guide](https://github.com/ajettesla/yara-l-Guide) | YARA-L 2.0 | Google SecOps | Detection rules, match/outcome/condition sections |
+
+See the [Common Detection Patterns](spl.md#common-detection-patterns) section in `spl.md` for side-by-side SPL / CQL / YARA-L translations of the same detection logic.
+
 ---
 
 ## Labs (Hands-On Practice)
