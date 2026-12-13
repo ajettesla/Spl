@@ -24,17 +24,13 @@
 - [Chapter 10 — Normalization and Knowledge Objects](#chapter-10--normalization-and-knowledge-objects) — **Procedure**
 - [Chapter 11 — Alerting and Scheduling](#chapter-11--alerting-and-scheduling) — **Procedure**
 - [Chapter 12 — Detection Operations (ES and Beyond)](#chapter-12--detection-operations-es-and-beyond) — **Procedure**
-
-### Part V — Pipeline & Ingest Processing
-- [Chapter 6 — Edge/Ingest Processor Pipeline Design + Custom Commands](#chapter-6--edgeingest-processor-pipeline-design--custom-commands) — **Procedure**
-
 ### Part VI — Performance & Optimization
 - [Chapter 7 — Performance, Reference & Cheat Sheets](#chapter-7--performance-reference--cheat-sheets) — **Reference**
+- [Chapter 13 — Performance, Reference & Cheat Sheets Additions](#chapter-13--performance-reference--cheat-sheets-additions) — **Reference**
+- [Chapter 14 — SPL2 Deep Dive](#chapter-14--spl2-deep-dive-reference) — **Reference
 
 ### Part VII — Practice
-- [Chapter 13 — Performance, Reference & Cheat Sheets Additions](#chapter-13--performance-reference--cheat-sheets-additions) — **Reference**
-- [Chapter 14 — SPL2 Deep Dive](#chapter-14--spl2-deep-dive-reference) — **Reference**
-- [Chapter 15 — Practice Exercises](#chapter-15--practice-exercises) — **Practice**
+- [Chapter 15 — Cross-Platform Detection Scenarios](#chapter-15--cross-platform-detection-scenarios-appendix) — **Reference**
 
 ### Appendix
 - [Appendix A — SPL2 Edge Processor Deep Dive (official-doc-cited)](#appendix-a--spl2-edge-processor-deep-dive) — **Reference**
@@ -2354,6 +2350,116 @@ search TERM(127.0.0.1)         # Match as single indexed term
 ```spl
 | accum bytes AS total_bytes
 | accum count AS event_number
+
+### `makemv` 🟢
+```
+🟢 DIST-STREAM
+```
+**Purpose**: Convert a delimited string into a multivalue field  
+**Why**: Convert comma-separated or delimiter-separated values into a multivalue field for further processing with `mvexpand`, `mvfilter`, etc.  
+**Skepticism**: Creates multivalue fields which can explode event count when followed by `mvexpand`. Use with care.
+```spl
+| eval tags = "web,prod,critical"
+| makemv delim="," tags
+```
+
+---
+
+#### `multikv` 🟢
+```
+🟢 DIST-STREAM
+```
+**Purpose**: Extract key-value pairs from tabular data  
+**Why**: Extract structured key-value pairs from unstructured tabular data (e.g., CSV-like output, command output)  
+**Skepticism**: Can be expensive on large datasets. Use targeted field extraction when possible.
+```spl
+| multikv
+```
+
+---
+
+#### `multisearch` 🟢
+```
+🟢 DIST-STREAM
+```
+**Purpose**: Run multiple searches in parallel and combine results  
+**Why**: Run multiple independent searches against the same data and combine results into a single output  
+**Skepticism**: Resource-intensive — runs multiple searches concurrently. Can overwhelm search head on complex subsearches.
+```spl
+| multisearch
+  [ search index=windows EventCode=4625 | stats count AS fails BY user ]
+  [ search index=windows EventCode=4624 | stats count AS successes BY user ]
+```
+
+---
+
+#### `timewrap` 🟢
+```
+🟢 DIST-STREAM
+```
+**Purpose**: Compare values across time periods  
+**Why**: Compare current period metrics with previous period (e.g., this week vs last week) for anomaly detection  
+**Skepticism**: Requires aligned time buckets. Works best with `timechart` output.
+```spl
+| timechart span=1h count BY user
+| timewrap 1h
+```
+
+
+### `makemv` 🟢
+```
+🟢 DIST-STREAM
+```
+**Purpose**: Convert a delimited string into a multivalue field  
+**Why**: Convert comma-separated or delimiter-separated values into a multivalue field for further processing with `mvexpand`, `mvfilter`, etc.  
+**Skepticism**: Creates multivalue fields which can explode event count when followed by `mvexpand`. Use with care.
+```spl
+| eval tags = "web,prod,critical"
+| makemv delim="," tags
+```
+
+---
+
+#### `multikv` 🟢
+```
+🟢 DIST-STREAM
+```
+**Purpose**: Extract key-value pairs from tabular data  
+**Why**: Extract structured key-value pairs from unstructured tabular data (e.g., CSV-like output, command output)  
+**Skepticism**: Can be expensive on large datasets. Use targeted field extraction when possible.
+```spl
+| multikv
+```
+
+---
+
+#### `multisearch` 🟢
+```
+🟢 DIST-STREAM
+```
+**Purpose**: Run multiple searches in parallel and combine results  
+**Why**: Run multiple independent searches against the same data and combine results into a single output  
+**Skepticism**: Resource-intensive — runs multiple searches concurrently. Can overwhelm search head on complex subsearches.
+```spl
+| multisearch
+  [ search index=windows EventCode=4625 | stats count AS fails BY user ]
+  [ search index=windows EventCode=4624 | stats count AS successes BY user ]
+```
+
+---
+
+#### `timewrap` 🟢
+```
+🟢 DIST-STREAM
+```
+**Purpose**: Compare values across time periods  
+**Why**: Compare current period metrics with previous period (e.g., this week vs last week) for anomaly detection  
+**Skepticism**: Requires aligned time buckets. Works best with `timechart` output.
+```spl
+| timechart span=1h count BY user
+| timewrap 1h
+```
+
 
 ### `makemv` 🟢
 ```
@@ -9221,208 +9327,6 @@ $click.name2$ — Click event token
 
 ---
 
-## Chapter 15 — Practice Exercises
-
-**Part:** IV — Detection Patterns & Hunting  
-**Type:** Practice
-
-**Why this exists:** Reading SPL is not the same as writing SPL. Practice builds muscle memory.
-
-**What it is:** Exercises with synthetic data and answer keys.
-
-**How to use it:** Try each exercise before checking the answer. Adapt examples to your environment.
-
----
-
-## Exercise 1: Basic Filtering
-
-**Task:** Find all failed Windows logons from the last hour.
-
-```spl
-index=windows EventCode=4625 earliest=-1h
-| stats count BY user, src_ip
-| where count >= 3
-```
-
-**Expected output:** Users with 3+ failed logons and their source IPs.
-
----
-
-## Exercise 2: Multivalue Fields
-
-**Task:** Expand multivalue `user` field and count events per user.
-
-```spl
-index=windows
-| mvexpand user
-| stats count BY user
-```
-
-**Expected output:** One row per user with event counts.
-
----
-
-## Exercise 3: Time-Based Analysis
-
-**Task:** Find failed logons per 5-minute bucket.
-
-```spl
-index=windows EventCode=4625
-| bin _time span=5m
-| stats count BY _time
-| where count > 10
-```
-
-**Expected output:** Time buckets with more than 10 failures.
-
----
-
-## Exercise 4: Lookup Enrichment
-
-**Task:** Enrich authentication events with asset criticality.
-
-```spl
-index=windows EventCode=4624
-| lookup asset_inventory host AS ComputerName OUTPUT criticality
-| where criticality="critical"
-| table _time, user, ComputerName, criticality
-```
-
-**Expected output:** Successful logons to critical assets.
-
----
-
-## Exercise 5: Transaction Correlation
-
-**Task:** Find logons without matching logoffs within 30 minutes.
-
-```spl
-index=windows (EventCode=4624 OR EventCode=4647)
-| transaction user, src_ip maxspan=30m startswith=eval(EventCode=4624) endswith=eval(EventCode=4647)
-| where eventcount=1
-| table _time, user, src_ip
-```
-
-**Expected output:** Logons without corresponding logoffs within 30 minutes.
-
----
-
-## Contributing
-
-This is a living reference. Issues and pull requests are welcome for:
-
-- New detection patterns with working examples
-- Corrections to SPL syntax or command classifications
-- Additional MITRE ATT&CK technique mappings
-- Improved explanations or clearer examples
-- Cross-platform translations (CQL / YARA-L → SPL)
-
-**Contribution requirements:**
-
-1. Provide a reproducible example (tested against Splunk where possible)
-2. Identify the product and version (Splunk Enterprise/Cloud version, Edge Processor, Ingest Processor)
-3. Show expected output or behavior
-4. Cite the official Splunk documentation supporting the claim
-
-**Official documentation is the authority.** Community examples are useful for learning patterns but must not override current product documentation.
-
-
----
-
-# Chapter 15 — Cross-Platform Detection Scenarios (Appendix)
-
-**Part:** V — Reference & Sources  
-**Type:** Reference
-
-**Why this exists:** The same detection logic can be written in SPL, CQL, and YARA-L. This chapter shows all ten detection patterns side-by-side so you can translate between platforms and understand which tool is best for each scenario.
-
-**What it is:** Ten detection scenarios (allowlist/denylist, IOC matching, time-series charts, threshold/burst, sequence/correlation, baseline/anomaly, geolocation, process lineage, lateral movement, data exfiltration) written in all three query languages against the same sample events.
-
-**How to use it:** Read the scenario, understand the question, then see how each platform expresses it. Use this as a reference when translating detections between platforms.
-
-**What can go wrong:** Each platform has different syntax, function names, and limitations. A direct line-by-line translation may not work — you must adapt to each platform's capabilities and limitations.
-
----
-
-### Pattern 1 — Allowlist / Denylist Filtering
-
-**Question:** Block known-bad IPs and allow known-good service accounts.
-
-| Platform | Query |
-|----------|-------|
-| **SPL** | `| lookup denylist.csv ip AS src_ip OUTPUT threat_type \| where isnull(threat_type)` |
-| **CQL** | `match(file="denylist.csv", column="ip", field=src_ip, strict=false)` + `not(field=*)` for allowlist |
-| **YARA-L** | `re.capture(...)` + `not($ip in %denylist)` |
-
----
-
-### Pattern 2 — IOC Matching (Threat Intelligence)
-
-**Question:** Match event fields against threat-intel indicators (IPs, domains, file hashes).
-
-| Platform | Query |
-|----------|-------|
-| **SPL** | `| lookup ioc_feed.csv indicator AS dest_ip OUTPUT threat_type \| where isnull(threat_type) == false` |
-| **CQL** | `match(file="ioc_feed.csv", column="indicator", field=RemoteAddressIP4, include=["threat_type"], strict=false)` |
-| **YARA-L** | `$e.target.ip in %threat_intel_ips` |
-
----
-
-### Pattern 3 — Time Series Graphs & Charts
-
-**Question:** Plot event counts over time buckets.
-
-| Platform | Query |
-|----------|-------|
-| **SPL** | `bin _time span=5m \| stats count() AS failures BY _time, user` |
-| **CQL** | `timeChart(span=5m, function=count(), series=User, timezone=UTC)` |
-| **YARA-L** | `match: $user by 5m` + `outcome: $failures = count_distinct(metadata.id)` |
-
----
-
-### Pattern 4 — Threshold / Burst Detection
-
-**Question:** Fire when N events occur within a time window, grouped by a key.
-
-| Platform | Query |
-|----------|-------|
-| **SPL** | `stats count() AS failures BY user \| where failures >= 5` |
-| **CQL** | `groupBy([User], function=[count(as=failures)], limit=10000) \| failures >= 5` |
-| **YARA-L** | `match: $user over 10m` + `condition: #fail >= 5` |
-
----
-
-### Pattern 5 — Sequence / Correlation (A → B)
-
-**Question:** Detect event A followed by event B within a time window, linked by a shared key.
-
-| Platform | Query |
-|----------|-------|
-| **SPL** | `transaction bucket_path maxspan=30m startswith="..." endswith="..."` |
-| **CQL** | `defineTable()` + `match(table=...)` with timestamp comparison |
-| **YARA-L** | Separate event roles (`$write`, `$grant`) + `match: $bucket_path over 30m after $write` |
-
----
-
-### Pattern 6 — Baseline / Anomaly Detection
-
-**Question:** Compare current activity to historical baseline.
-
-| Platform | Query |
-|----------|-------|
-| **SPL** | `eventstats avg(hourly_count) AS baseline_avg BY user \| where hourly_count > (baseline_avg * 2)` |
-| **CQL** | `timeChart()` + `streamstats` + `eventstats` |
-| **YARA-L** | `metrics.*` functions (e.g., `metrics.auth_attempts_success`) in Search |
-
----
-
-### Pattern 7 — Geolocation & IP Intelligence
-
-**Question:** Flag connections from unexpected countries or networks.
-
-| Platform | Query |
-|----------|-------|
-| **SPL** | `| lookup ioc_feed.csv indicator AS dest_ip OUTPUT threat_type \| where isnull(threat_type) == false` |
 | **CQL** | `ipLocation(RemoteAddressIP4)` + `not(cidr(...))` |
 | **YARA-L** | `net.ip_in_range_cidr($e.principal.ip, "10.0.0.0/8")` + reference list |
 
