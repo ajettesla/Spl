@@ -16,15 +16,25 @@
 
 ### Part III — Command Reference
 - [Chapter 4 — Search Commands Reference & Time-Based Analysis](#chapter-4--search-commands-reference-classified--time-based-analysis) — **Reference**
+- [Chapter 8 — Eval and Conversion Functions](#chapter-8--eval-and-conversion-functions-reference) — **Reference**
 
 ### Part IV — Detection Patterns & Hunting
 - [Chapter 5 — Sequence & Correlation + SOC Detection Patterns](#chapter-5--sequence--correlation-analysis--soc-detection-patterns) — **Worked Example**
+- [Chapter 9 — Getting Data In (props, transforms, sourcetypes)](#chapter-9--getting-data-in-props-transforms-sourcetypes) — **Procedure**
+- [Chapter 10 — Normalization and Knowledge Objects](#chapter-10--normalization-and-knowledge-objects) — **Procedure**
+- [Chapter 11 — Alerting and Scheduling](#chapter-11--alerting-and-scheduling) — **Procedure**
+- [Chapter 12 — Detection Operations (ES and Beyond)](#chapter-12--detection-operations-es-and-beyond) — **Procedure**
 
 ### Part V — Pipeline & Ingest Processing
 - [Chapter 6 — Edge/Ingest Processor Pipeline Design + Custom Commands](#chapter-6--edgeingest-processor-pipeline-design--custom-commands) — **Procedure**
 
 ### Part VI — Performance & Optimization
 - [Chapter 7 — Performance, Reference & Cheat Sheets](#chapter-7--performance-reference--cheat-sheets) — **Reference**
+
+### Part VII — Practice
+- [Chapter 13 — Performance, Reference & Cheat Sheets Additions](#chapter-13--performance-reference--cheat-sheets-additions) — **Reference**
+- [Chapter 14 — SPL2 Deep Dive](#chapter-14--spl2-deep-dive-reference) — **Reference**
+- [Chapter 15 — Practice Exercises](#chapter-15--practice-exercises) — **Practice**
 
 ### Appendix
 - [Appendix A — SPL2 Edge Processor Deep Dive (official-doc-cited)](#appendix-a--spl2-edge-processor-deep-dive) — **Reference**
@@ -9512,6 +9522,745 @@ Every substantial example in this guide follows this standard:
 
 ---
 
+# Chapter 8 — Eval and Conversion Functions (Reference)
+
+**Part:** III — Command Reference  
+**Type:** Reference
+
+**Why this exists:** `eval` is the workhorse of SPL transformations. Its functions let you calculate, convert, classify, and enrich field values without changing stored data. Knowing which function to use — and when — is the difference between a clean detection and a confusing one.
+
+**What it is:** All `eval` functions grouped by category: conditional, string, time, conversion, multivalue, network, and JSON.
+
+**How to use it:** Use `eval` in the pipeline to create or modify fields. Each function takes specific argument types and returns a specific type — mismatches produce `null`, not errors.
+
+**What can go wrong:** Type mismatches silently produce `null`. `case()` without a catch-all returns `null` for unmatched cases. `coalesce()` skips null but NOT empty strings.
+
+---
+
+### 8.1 Conditional Functions
+
+| Function | Signature | Purpose | Example |
+|----------|-----------|---------|---------|
+| `if` | `if(X, Y, Z)` | Return Y if X is true, else Z | `if(bytes > 1000000, "HIGH", "LOW")` |
+| `case` | `case(X1, Y1, X2, Y2, ..., default)` | First matching condition wins | `case(bytes > 10M, "CRIT", bytes > 1M, "HIGH", 1=1, "LOW")` |
+| `coalesce` | `coalesce(X, Y, ...)` | First non-null value | `coalesce(User, user_id, "unknown")` |
+| `nullif` | `nullif(X, Y)` | Return null if X=Y, else X | `nullif(User, "unknown")` |
+| `validate` | `validate(X, "error msg")` | Fail if X is null | `validate(User, "missing user")` |
+| `isnull` | `isnull(X)` | Returns 1 if X is null | `where isnull(User)` |
+| `isnotnull` | `isnotnull(X)` | Returns 1 if X is not null | `where isnotnull(User)` |
+| `searchmatch` | `searchmatch("query")` | Returns 1 if event matches search | `where searchmatch("index=windows EventCode=4625")` |
+
+**Skepticism:** `coalesce()` treats `""` as a value — it doesn't skip empty strings. `case()` without a final `1=1` catch-all returns `null` for unmatched cases.
+
+---
+
+### 8.2 String Functions
+
+| Function | Signature | Purpose | Example |
+|----------|-----------|---------|---------|
+| `substr` | `substr(X, start, len)` | Extract substring | `substr(User, 1, 5)` |
+| `len` | `len(X)` | String length | `eval pwd_len=len(password)` |
+| `lower`/`upper` | `lower(X)` / `upper(X)` | Case conversion | `eval lower_user=lower(user)` |
+| `trim` | `trim(X)` | Remove leading/trailing spaces | `eval clean=trim(user)` |
+| `replace` | `replace(X, Y, Z)` | Regex replacement | `eval clean=replace(CommandLine, "-enc\s+\w+", "-enc ***")` |
+| `split` | `split(X, delim)` | Split into multivalue | `eval parts=split(user, "\\")` |
+| `urldecode` | `urldecode(X)` | Decode URL encoding | `eval clean=urldecode(url)` |
+
+**Skepticism:** `substr()` uses 1-based indexing (position 1 = first character). `replace()` uses regex — special characters need escaping.
+
+---
+
+### 8.3 Time Functions
+
+| Function | Signature | Purpose | Example |
+|----------|-----------|---------|---------|
+| `strftime` | `strftime(X, fmt)` | Format timestamp as string | `eval date=strftime(_time, "%Y-%m-%d")` |
+| `strptime` | `strptime(X, fmt)` | Parse string to timestamp | `eval t=strptime(date, "%Y-%m-%d")` |
+| `relative_time` | `relative_time(X, modifier)` | Shift time | `eval yesterday=relative_time(now(), "-1d")` |
+| `now` | `now()` | Current time | `eval lag=now() - _time` |
+| `time` | `time(X)` | Time portion of timestamp | `eval t=time(_time)` |
+
+**Skepticism:** `strftime()` format strings use `%Y-%m-%d` syntax (not Splunk search time modifiers like `-1d@d`). `relative_time()` works with `@d`, `@h`, `@w` snapshots.
+
+---
+
+### 8.4 Conversion Functions
+
+| Function | Signature | Purpose | Example |
+|----------|-----------|---------|---------|
+| `tonumber` | `tonumber(X)` | String to number | `eval bytes_num=tonumber(bytes_str)` |
+| `tostring` | `tostring(X, fmt)` | Number to string | `eval bytes_str=tostring(bytes_num, "commas")` |
+| `round` | `round(X, N)` | Round to N decimals | `eval avg_r=round(avg(bytes), 2)` |
+
+**Skepticism:** `tonumber()` returns `null` if the string isn't a valid number — silently. `tostring()` on large numbers may produce scientific notation.
+
+---
+
+### 8.5 Multivalue Functions
+
+| Function | Signature | Purpose | Example |
+|----------|-----------|---------|---------|
+| `mvcount` | `mvcount(X)` | Count values in MV field | `eval mv_count=mvcount(user)` |
+| `mvindex` | `mvindex(X, N)` | Value at index | `eval first_ip=mvindex(src_ip, 0)` |
+| `mvjoin` | `mvjoin(X, delim)` | Join MV into string | `eval user_list=mvjoin(user, ", ")` |
+| `mvfilter` | `mvfilter(X)` | Filter MV values | `eval filtered_ips=mvfilter(match(src_ip, "^10\.0\."))` |
+| `mvmap` | `mvmap(X, expr)` | Apply expr to each MV value | `eval upper_users=mvmap(user, upper(X))` |
+| `mvappend` | `mvappend(X, Y, ...)` | Append MV fields | `eval all_ips=mvappend(src_ip, dest_ip)` |
+| `mvdedup` | `mvdedup(X)` | Remove duplicate MV values | `eval unique_ips=mvdedup(src_ip)` |
+| `mvzip` | `mvzip(X, Y, delim)` | Zip two MV fields | `eval pairs=mvzip(user, ip, ":")` |
+
+**Skepticism:** `mvfilter()` returns a multivalue field, not boolean — use `mvcount(mvfilter(...)) > 0` to test. `mvindex()` assumes order — index 0 may not be first/most recent.
+
+---
+
+### 8.6 Network Functions
+
+| Function | Signature | Purpose | Example |
+|----------|-----------|---------|---------|
+| `cidrmatch` | `cidrmatch("CIDR", field)` | Match IP against CIDR | `where cidrmatch("10.0.0.0/8", src_ip)` |
+| `ipmask` | `ipmask(X, N)` | Mask IP to N bits | `eval masked=ipmask(src_ip, 24)` |
+
+**Skepticism:** `cidrmatch()` returns boolean (0/1), not the matched network. `ipmask()` works on IPv4 only.
+
+---
+
+### 8.7 JSON Functions
+
+| Function | Signature | Purpose | Example |
+|----------|-----------|---------|---------|
+| `json_extract` | `json_extract(X, path)` | Extract JSON field | `eval data=json_extract(_raw, "user.name")` |
+| `json_array_to_mv` | `json_array_to_mv(X)` | JSON array to MV field | `eval tags=mv(json_array_to_mv(tags_json))` |
+
+**Skepticism:** `json_extract()` returns `null` if the path doesn't exist. `json_array_to_mv()` requires valid JSON array syntax.
+
+---
+
+# Chapter 9 — Getting Data In (props, transforms, sourcetypes)
+
+**Part:** V — Pipeline & Ingest Processing  
+**Type:** Procedure
+
+**Why this exists:** You can't write SPL against data that hasn't been ingested and parsed correctly. Understanding `props.conf`, `transforms.conf`, and `sourcetypes` lets you control how data becomes searchable.
+
+**What it is:** Index-time field extraction, line breaking, timestamp configuration, and source type assignment.
+
+**How to use it:** When a field is missing from search results, check `props.conf` and `transforms.conf` on the indexer/Heavy Forwarder.
+
+**What can go wrong:** Fields not extracted at index time require search-time extraction (slower). Wrong timestamp parsing breaks time-based searches. Wrong `sourcetype` applies the wrong parser.
+
+---
+
+## 9.1 inputs.conf — Data Ingestion
+
+```
+[monitor:///var/log/messages]
+sourcetype = syslog
+index = linux
+
+[monitor://C:\Program Files\Splunk\var\log\splunk\metrics.log]
+sourcetype = splunkd
+index = _introspection
+```
+
+**Why:** `inputs.conf` defines what files to monitor and what `sourcetype` to assign.
+
+**Skepticism:** `sourcetype` assignment at ingest time determines which `props.conf` rules apply. Wrong `sourcetype` = wrong field extraction.
+
+---
+
+## 9.2 props.conf — Source Type Properties
+
+```
+[syslog]
+SHOULD_LINEMERGE = false
+LINE_BREAKER = ([\r\n]+)
+TIME_PREFIX = ^\w{3}\s+\d{1,2}\s+
+TIME_FORMAT = %b %d %H:%M:%S
+MAX_TIMESTAMP_LOOKAHEAD = 30
+TRUNCATE = 10000
+REPORT-syslog_fields = syslog_kv
+```
+
+**Why:** `props.conf` controls how events are broken, timestamped, and field-extracted at index time.
+
+**Skepticism:** Changes to `props.conf` only apply to new data. Historical events keep their original parsing.
+
+---
+
+## 9.3 transforms.conf — Index-Time Field Extraction
+
+```
+[syslog_kv]
+REGEX = (\w+)=([^\s]+)
+FORMAT = $1::$2
+WRITE_META = true
+```
+
+**Why:** `transforms.conf` defines index-time field extractions that write to `tsidx`.
+
+**Skepticism:** Index-time extraction increases index size and ingestion latency. Use sparingly — prefer search-time extraction for most fields.
+
+---
+
+## 9.4 Index-Time vs Search-Time Extraction
+
+| Aspect | Index-Time | Search-Time |
+|--------|-----------|-------------|
+| When | During ingestion | During search |
+| Where | Indexer/Heavy Forwarder | Search Head |
+| Speed | Search is faster | Slower |
+| Index size | Larger | No impact |
+| Flexibility | Fixed at ingest | Schema-on-read |
+| `tstats` support | Yes | No |
+
+**Skepticism:** Index-time extraction is appropriate for high-cardinality fields used with `tstats`. Search-time extraction is appropriate for everything else.
+
+---
+
+## 9.5 Debug Walkthrough: "My Timestamps Are Wrong"
+
+1. Check `TIME_PREFIX` — does it match the start of your timestamp?
+2. Check `TIME_FORMAT` — does it match your timestamp format?
+3. Check `MAX_TIMESTAMP_LOOKAHEAD` — is it long enough?
+4. Check `TZ` — is the time zone correct?
+5. Verify with `| eval _time_raw=_time | table _time, _time_raw`
+
+---
+
+# Chapter 10 — Normalization and Knowledge Objects
+
+**Part:** IV — Detection Patterns & Hunting  
+**Type:** Procedure
+
+**Why this exists:** Raw events use inconsistent field names across sources. Knowledge objects normalize data so detections work consistently across products.
+
+**What it is:** CIM, tags, eventtypes, field aliases, calculated fields, lookup definitions, automatic lookups, KV Store, macros, saved searches, permissions.
+
+**How to use it:** Map your data sources to CIM. Create field aliases for inconsistent field names. Use lookup tables for reference data.
+
+**What can go wrong:** Inconsistent field names break detections across sources. Stale lookups produce false positives/negatives. Overly broad macros hide complexity.
+
+---
+
+## 10.1 CIM (Common Information Model)
+
+| CIM Data Model | Key Fields | Example Sources |
+|---------------|-----------|-----------------|
+| Authentication | `user`, `src`, `dest`, `action` | Windows, Linux, VPN |
+| Endpoint | `process_name`, `process_path`, `parent_process` | Windows, Linux, macOS |
+| Network_Traffic | `src_ip`, `dest_ip`, `src_port`, `dest_port`, `bytes` | Firewall, proxy, IDS |
+| Change | `object`, `object_category`, `action`, `user` | File integrity, config changes |
+
+**Why:** CIM provides a common schema so detections work across different data sources.
+
+**Skepticism:** CIM requires field aliases or calculated fields to map your data. Not all data sources fit CIM cleanly.
+
+---
+
+## 10.2 Tags
+
+```
+[eventtype=windows_success_login]
+search = index=windows EventCode=4624
+
+[eventtype=windows_failed_login]
+search = index=windows EventCode=4625
+```
+
+**Why:** Tags group related events under a common name for easy reference in searches.
+
+**Skepticism:** Tags are search-time knowledge objects — they don't change the raw data.
+
+---
+
+## 10.3 Eventtypes
+
+```
+[successful_login]
+search = index=windows EventCode=4624
+
+[failed_login]
+search = index=windows EventCode=4625
+```
+
+**Why:** Eventtypes label events for reuse in searches and dashboards.
+
+**Skepticism:** Eventtypes are evaluated at search time — complex eventtypes slow down searches.
+
+---
+
+## 10.4 Field Aliases
+
+```
+[windows]
+FIELDALIAS-process = ImageFileName AS process_name
+FIELDALIAS-user = User AS user
+```
+
+**Why:** Map inconsistent field names across sources to a common name.
+
+**Skepticism:** Field aliases add search-time overhead. Use sparingly for high-volume sources.
+
+---
+
+## 10.5 Calculated Fields
+
+```
+[windows]
+EVAL-process_name_lower = lower(ImageFileName)
+EVAL-is_admin = if(User="admin", 1, 0)
+```
+
+**Why:** Create calculated fields at search time without changing raw data.
+
+**Skepticism:** Calculated fields are computed for every matching event — complex expressions slow down searches.
+
+---
+
+## 10.6 Lookup Definitions
+
+```
+[ip_reputation]
+filename = ip_reputation.csv
+external_type = lookup
+```
+
+**Why:** Lookup tables enrich events with external context (reputation, asset criticality, user risk).
+
+**Skepticism:** Large lookups slow down searches. Keep lookups under 100k rows for good performance.
+
+---
+
+## 10.7 Automatic Lookups
+
+```
+[windows]
+LOOKUP-ip_rep = ip_reputation src_ip OUTPUT reputation
+```
+
+**Why:** Automatic lookups enrich every matching event without explicit `lookup` command.
+
+**Skepticism:** Automatic lookups run on every matching event — can significantly slow down searches on high-volume sources.
+
+---
+
+## 10.8 KV Store
+
+```
+| outputlookup asset_inventory
+| inputlookup asset_inventory
+```
+
+**Why:** KV Store provides a searchable key-value store for reference data that updates frequently.
+
+**Skepticism:** KV Store has size limits and isn't suitable for large reference datasets.
+
+---
+
+## 10.9 Macros
+
+```
+[brute_force_threshold(3)]
+definition = count >= $threshold$
+iseval = 0
+```
+
+**Why:** Macros encapsulate complex SPL for reuse across detections.
+
+**Skepticism:** Macros hide complexity — make them hard to debug. Document macro arguments clearly.
+
+---
+
+## 10.10 Saved Searches
+
+**Why:** Saved searches run on a schedule and can trigger alerts.
+
+**Skepticism:** Saved searches consume search head resources. Schedule during off-peak hours.
+
+---
+
+## 10.11 CIM Mapping for Auth Data
+
+| CIM Field | Windows Event | Linux Event | Mapping |
+|-----------|-------------|-------------|---------|
+| `user` | `User` | `user` | `FIELDALIAS-user = User AS user` |
+| `src` | `src_ip` | `src_ip` | `FIELDALIAS-src = src_ip AS src` |
+| `dest` | `dest` | `dest` | Direct mapping |
+| `action` | `action` | `action` | Direct mapping |
+
+---
+
+# Chapter 11 — Alerting and Scheduling
+
+**Part:** IV — Detection Patterns & Hunting  
+**Type:** Procedure
+
+**Why this exists:** A detection that doesn't alert is useless. Understanding scheduling, throttling, and alert actions ensures detections fire when they should.
+
+**What it is:** Scheduled searches, cron syntax, schedule windows, throttling, suppression, alert actions, `sendemail`.
+
+**How to use it:** Write your SPL query, test it, then schedule it with appropriate triggers and actions.
+
+**What can go wrong:** Scheduled searches consume search head resources. Poorly scheduled searches compete with user searches. Throttling that's too aggressive hides real attacks.
+
+---
+
+## 11.1 Cron Syntax
+
+| Field | Values | Special Characters |
+|-------|--------|-------------------|
+| Minute | 0-59 | `*/5`, `0,15,30,45` |
+| Hour | 0-23 | `0,6,12,18` |
+| Day of month | 1-31 | `1,15` |
+| Month | 1-12 | `1,6,12` |
+| Day of week | 0-7 (0=Sunday) | `0,6` (weekend) |
+
+**Example:** `0 */4 * * *` = every 4 hours
+
+**Skepticism:** Cron schedules are in the search head's time zone. Be aware of DST changes.
+
+---
+
+## 11.2 Schedule Windows and Skew
+
+| Setting | Purpose | Example |
+|---------|---------|---------|
+| `earliest` | Start of search window | `-1h` |
+| `latest` | End of search window | `now` |
+| `cron_schedule` | When to run | `0 */5 * * *` |
+| `sched_window` | Allowed delay | `5m` |
+
+**Skepticism:** `sched_window` gives the scheduler flexibility but adds delay. Don't set it larger than your detection window.
+
+---
+
+## 11.3 Throttling and Suppression
+
+| Setting | Purpose |
+|---------|---------|
+| `throttle` | Enable/disable throttling |
+| `throttle_period` | Time between alerts |
+| `throttle_key` | Fields to group related alerts |
+
+**Skepticism:** Over-aggressive throttling hides real attacks. Under-aggressive throttling creates alert fatigue.
+
+---
+
+## 11.4 Alert Actions
+
+| Action | Use Case |
+|--------|----------|
+| `sendemail` | Email notification |
+| `sendalert` | Send to Splunk ES |
+| `webhook` | Send to SOAR, Slack, PagerDuty |
+| `run_script` | Execute custom script |
+| `create_ticket` | Create ITSM ticket |
+
+**Skepticism:** Alert actions require integration setup. Test delivery before relying on them.
+
+---
+
+## 11.5 Real-Time vs Scheduled
+
+| Factor | Real-Time | Scheduled |
+|--------|-----------|-----------|
+| Latency | Near-instant | Up to schedule interval |
+| Resource usage | Continuous | Periodic |
+| Best for | Critical detections | Routine detections |
+
+**Skepticism:** Real-time searches on high-volume indexes are expensive. Use scheduled searches unless near-real-time is required.
+
+---
+
+# Chapter 12 — Detection Operations (ES and Beyond)
+
+**Part:** IV — Detection Patterns & Hunting  
+**Type:** Procedure
+
+**Why this exists:** Writing a detection is only the start. Running it in production requires tuning, versioning, and operational processes.
+
+**What it is:** Correlation searches, notables, risk-based alerting, detection-as-code, tuning, testing.
+
+**How to use it:** Deploy detections, monitor alert volume, tune false positives, version control detection content.
+
+**What can go wrong:** Untuned detections create alert fatigue. Untested detections fail in production. Undocumented detections become orphaned.
+
+---
+
+## 12.1 Correlation Searches (ES)
+
+```
+[brute_force_correlation]
+search = index=windows EventCode=4625 | stats count BY User, src_ip | where count >= 5
+cron_schedule = 0 */5 * * *
+disabled = 0
+alert.track = 1
+```
+
+**Why:** Correlation searches run on a schedule and create notable events in ES.
+
+**Skepticism:** Correlation searches are resource-intensive. Limit the time range and filter early.
+
+---
+
+## 12.2 Notable Events
+
+Notables are alert records created by correlation searches. They include:
+- `rule_name` — Which detection fired
+- `security_domain` — Category (Access, Endpoint, Network)
+- `severity` — Critical, High, Medium, Low, Informational
+- `risk_score` — Calculated risk score
+- `drilldown_name` — What to investigate next
+
+**Skepticism:** Notables without context are noise. Include enough fields for an analyst to investigate without opening the raw search.
+
+---
+
+## 12.3 Risk-Based Alerting
+
+| Component | Purpose |
+|-----------|---------|
+| Risk rules | Assign risk scores to events |
+| Risk scores | Accumulated per entity (user, host, IP) |
+| Risk incident rules | Aggregate scores into incidents |
+
+**Why:** RBA prioritizes alerts by cumulative risk rather than individual event severity.
+
+**Skepticism:** RBA requires tuning risk scores. Too low = missed attacks. Too high = everything is critical.
+
+---
+
+## 12.4 Detection-as-Code
+
+```
+detections/
+├── brute_force.conf
+├── powershell_encoded.conf
+├── lateral_movement.conf
+└── README.md
+```
+
+**Benefits:**
+- Version control for all changes
+- Peer review before deployment
+- Rollback if detection causes issues
+- Audit trail for compliance
+
+**Skepticism:** Git storage doesn't automatically deploy to Splunk. You still need to import stanzas into `savedsearches.conf`.
+
+---
+
+## 12.5 Tuning: Baselining and Allowlists
+
+| Technique | Purpose |
+|-----------|---------|
+| Baseline | Establish normal behavior before alerting |
+| Allowlist | Exclude known-good entities |
+| Threshold tuning | Adjust count thresholds to baseline |
+| Time window tuning | Match detection window to attack pattern |
+
+**Skepticism:** Baselining requires 2-4 weeks of data before it's reliable.
+
+---
+
+## 12.6 Testing with Atomic Red Team / Attack Range
+
+| Technique | Atomic Red Team Test | Expected Detection |
+|-----------|---------------------|-------------------|
+| T1110 Brute Force | `invoke-bruteforce` | 5+ failures from one IP |
+| T1059 PowerShell | `invoke-powershell` | Encoded command detected |
+| T1071 Web Protocol | `invoke-webrequest` | External HTTPS connection |
+
+**Skepticism:** Atomic Red Team tests are controlled. Real attacks may use different techniques.
+
+---
+
+# Chapter 13 — Performance, Reference & Cheat Sheets (Additions)
+
+**Part:** VI — Performance & Optimization  
+**Type:** Reference
+
+## 13.1 limits.conf Basics
+
+| Setting | Purpose | Default |
+|---------|---------|---------|
+| `maxresultrows` | Max search results | 50000 |
+| `maxstreamrows` | Max streamed events | 10000 |
+| `maxbuckets` | Max stats buckets | 100000 |
+| `maxmemusage` | Max memory per search | varies |
+
+**Skepticism:** Increasing limits improves completeness but increases resource usage.
+
+---
+
+## 13.2 Search Quotas and RBAC
+
+| Role | Quota Type | Typical Limit |
+|------|-----------|---------------|
+| user | Concurrent searches | 3 |
+| power | Concurrent searches | 6 |
+| admin | Concurrent searches | 10 |
+
+**Skepticism:** Quota exhaustion delays or rejects searches. Monitor search concurrency.
+
+---
+
+## 13.3 Dashboard Studio vs Simple XML
+
+| Feature | Simple XML | Dashboard Studio |
+|---------|-----------|-----------------|
+| Creation | XML files | Visual editor |
+| Flexibility | High (direct XML) | Moderate (visual) |
+| Sharing | App-based | Workspace-based |
+| Tokens | Standard | Enhanced |
+
+**Skepticism:** Dashboard Studio is the future but Simple XML has more documentation and examples.
+
+---
+
+## 13.4 Token Basics
+
+```
+$token_name$ — Token reference
+$form.token_name$ — Form input token
+$row.field_name$ — Drilldown token
+$click.name2$ — Click event token
+```
+
+**Why:** Tokens pass values between searches, inputs, and visualizations.
+
+**Skepticism:** Undefined tokens display as literal `$token_name$` text. Always define or default tokens.
+
+---
+
+# Chapter 14 — SPL2 Deep Dive (Reference)
+
+**Part:** II — Language & Command Taxonomy  
+**Type:** Reference
+
+**Why this exists:** SPL2 is Splunk's next-generation search language with structured syntax. Understanding SPL2 is essential for Edge/Ingest Processor and future-proofing detections.
+
+**What it is:** SPL2 syntax, compatibility profiles, and migration from classic SPL.
+
+**How to use it:** Use SPL2 for Edge/Ingest Processor pipelines and new development. Use classic SPL for existing searches.
+
+**What can go wrong:** SPL2 syntax is not 100% compatible with classic SPL. Test before migrating.
+
+---
+
+## 14.1 SPL2 vs Classic SPL
+
+| Feature | Classic SPL | SPL2 |
+|---------|-------------|------|
+| Syntax | Pipe-based `|` | Pipeline + structured clauses |
+| Field assignment | `eval x=1` | `eval x=1` |
+| Field selection | `fields`, `table` | `SELECT` |
+| Aggregation | `stats` | `GROUP BY` |
+| Filtering | `search`, `where` | `WHERE` |
+
+**Skepticism:** SPL2 is not a drop-in replacement for classic SPL. Test migrations thoroughly.
+
+---
+
+## 14.2 SPL2 Compatibility Profiles
+
+| Profile | Use Case | Available Commands |
+|---------|-----------|-------------------|
+| `splunkd` | Search head | Full SPL command set |
+| `edgeProcessor` | Edge Processor | Subset (route, thru, branch, if, etc.) |
+| `ingestProcessor` | Ingest Processor | Subset (dedup, stats, etc.) |
+| `federatedSearch` | Federated search | Limited command set |
+
+**Skepticism:** A command that works in `splunkd` may not work in `edgeProcessor`. Check compatibility before writing Edge/Ingest Processor pipelines.
+
+---
+
+## Chapter 15 — Practice Exercises
+
+**Part:** IV — Detection Patterns & Hunting  
+**Type:** Practice
+
+**Why this exists:** Reading SPL is not the same as writing SPL. Practice builds muscle memory.
+
+**What it is:** Exercises with synthetic data and answer keys.
+
+**How to use it:** Try each exercise before checking the answer. Adapt examples to your environment.
+
+---
+
+## Exercise 1: Basic Filtering
+
+**Task:** Find all failed Windows logons from the last hour.
+
+```spl
+index=windows EventCode=4625 earliest=-1h
+| stats count BY user, src_ip
+| where count >= 3
+```
+
+**Expected output:** Users with 3+ failed logons and their source IPs.
+
+---
+
+## Exercise 2: Multivalue Fields
+
+**Task:** Expand multivalue `user` field and count events per user.
+
+```spl
+index=windows
+| mvexpand user
+| stats count BY user
+```
+
+**Expected output:** One row per user with event counts.
+
+---
+
+## Exercise 3: Time-Based Analysis
+
+**Task:** Find failed logons per 5-minute bucket.
+
+```spl
+index=windows EventCode=4625
+| bin _time span=5m
+| stats count BY _time
+| where count > 10
+```
+
+**Expected output:** Time buckets with more than 10 failures.
+
+---
+
+## Exercise 4: Lookup Enrichment
+
+**Task:** Enrich authentication events with asset criticality.
+
+```spl
+index=windows EventCode=4624
+| lookup asset_inventory host AS ComputerName OUTPUT criticality
+| where criticality="critical"
+| table _time, user, ComputerName, criticality
+```
+
+**Expected output:** Successful logons to critical assets.
+
+---
+
+## Exercise 5: Transaction Correlation
+
+**Task:** Find logons without matching logoffs within 30 minutes.
+
+```spl
+index=windows (EventCode=4624 OR EventCode=4647)
+| transaction user, src_ip maxspan=30m startswith=eval(EventCode=4624) endswith=eval(EventCode=4647)
+| where eventcount=1
+| table _time, user, src_ip
+```
+
+**Expected output:** Logons without corresponding logoffs within 30 minutes.
+
+---
+
 ## Contributing
 
 This is a living reference. Issues and pull requests are welcome for:
@@ -9530,5 +10279,4 @@ This is a living reference. Issues and pull requests are welcome for:
 4. Cite the official Splunk documentation supporting the claim
 
 **Official documentation is the authority.** Community examples are useful for learning patterns but must not override current product documentation.
-
 
