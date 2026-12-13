@@ -7,20 +7,36 @@
 
 ## Table of Contents
 
-- [Chapter 1 — Foundations](#chapter-1--foundations-events-fields-data-model--search-fundamentals)
-- [Chapter 2 — Command Classification Taxonomy](#chapter-2--command-classification-taxonomy)
-- [Chapter 3 — SPL vs SPL2 Deep Comparison](#chapter-3--spl-vs-spl2-deep-comparison)
-- [Chapter 4 — Search Commands Reference & Time-Based Analysis](#chapter-4--search-commands-reference-classified--time-based-analysis)
-- [Chapter 5 — Sequence & Correlation + SOC Detection Patterns](#chapter-5--sequence--correlation-analysis--soc-detection-patterns)
-- [Chapter 6 — Edge/Ingest Processor Pipeline Design + Custom Commands](#chapter-6--edgeingest-processor-pipeline-design--custom-commands)
-- [Chapter 7 — Performance, Reference & Cheat Sheets](#chapter-7--performance-reference--cheat-sheets)
-- [Appendix A — SPL2 Edge Processor Deep Dive (official-doc-cited)](#appendix-a--spl2-edge-processor-deep-dive)
+### Part I — Foundations
+- [Chapter 1 — Foundations: Events, Fields, Data Model & Search Fundamentals](#chapter-1--foundations-events-fields-data-model--search-fundamentals) — **Concept**
+
+### Part II — Language & Command Taxonomy
+- [Chapter 2 — Command Classification Taxonomy](#chapter-2--command-classification-taxonomy) — **Reference**
+- [Chapter 3 — SPL vs SPL2 Deep Comparison](#chapter-3--spl-vs-spl2-deep-comparison) — **Reference**
+
+### Part III — Command Reference
+- [Chapter 4 — Search Commands Reference & Time-Based Analysis](#chapter-4--search-commands-reference-classified--time-based-analysis) — **Reference**
+
+### Part IV — Detection Patterns & Hunting
+- [Chapter 5 — Sequence & Correlation + SOC Detection Patterns](#chapter-5--sequence--correlation-analysis--soc-detection-patterns) — **Worked Example**
+
+### Part V — Pipeline & Ingest Processing
+- [Chapter 6 — Edge/Ingest Processor Pipeline Design + Custom Commands](#chapter-6--edgeingest-processor-pipeline-design--custom-commands) — **Procedure**
+
+### Part VII — Performance & Optimization
+- [Chapter 7 — Performance, Reference & Cheat Sheets](#chapter-7--performance-reference--cheat-sheets) — **Reference**
+
+### Appendix
+- [Appendix A — SPL2 Edge Processor Deep Dive (official-doc-cited)](#appendix-a--spl2-edge-processor-deep-dive) — **Reference**
 
 ---
 
 # Splunk SPL + SPL2 — Complete Reference
 
 ## Chapter 1 — Foundations: Events, Fields, Data Model & Search Fundamentals
+
+**Part:** I — Foundations  
+**Type:** Concept
 
 > **Research baseline**: 1 November 2026 | **Products**: Splunk Enterprise 9.x / Cloud, Edge Processor, Ingest Processor
 
@@ -542,6 +558,38 @@ FROM windows
 
 ---
 
+### Basic Patterns: Negation, Regex & Empty Checks — Quick Reference
+
+| Goal | Traditional SPL | SPL2 (FROM) | Notes |
+|------|-----------------|-------------|-------|
+| Field equals value | `user="admin"` | `WHERE user="admin"` | Exact match |
+| Field NOT equals value | `user!="admin"` | `WHERE user!="admin"` | Field exists AND is not value |
+| NOT (field equals value) | `NOT user="admin"` | `WHERE NOT user="admin"` | Field is not value OR field missing |
+| Field exists | `user=*` | `WHERE isnotnull(user)` | Any non-null value |
+| Field missing | `NOT user=*` | `WHERE isnull(user)` | No value at all |
+| Regex filter (SPL only) | \| `regex user="(?i)admin"` | N/A | PCRE filter command |
+| Regex evaluate | `| where match(user, "(?i)admin")` | `WHERE match(user, "(?i)admin")` | Boolean result |
+| Field empty string | `user=""` | `WHERE user=""` | Empty text, field exists |
+
+```spl
+# Keep events where user exists but is not "admin"
+index=windows user!="admin"
+
+# Keep events where user is not "admin" — including events with no user field
+index=windows NOT user="admin"
+
+# Keep only events missing the user field (system events, etc.)
+index=windows NOT user=*
+
+# Regex: keep events where CommandLine contains encoded command
+index=windows | regex CommandLine="(?i)encodedcommand"
+
+# SPL2 equivalent
+FROM windows | where match(CommandLine, "(?i)encodedcommand")
+```
+
+---
+
 ## 1.18 Building a Search Step by Step
 
 **Investigation question**: "Which users had failed logons in the last hour?"
@@ -684,6 +732,9 @@ labs/
 # Splunk SPL + SPL2
 
 # Chapter 2 — Command Classification Taxonomy: How Splunk Executes Searches
+
+**Part:** II — Language & Command Taxonomy  
+**Type:** Reference
 
 > **Goal**: Every SPL command has a runtime behavior. Knowing the classification tells you: where it runs, memory impact, parallelization, pipeline ordering, and SPL2 profile compatibility.
 
@@ -1311,6 +1362,9 @@ Is this a custom command?
 
 # Chapter 3 — SPL vs SPL2: Deep Comparison
 
+**Part:** II — Language & Command Taxonomy  
+**Type:** Reference
+
 > **Goal**: SPL2 is not "new SPL" — it's a dual-syntax language. Understand semantic differences, not just syntax. Includes SPL2 compatibility profiles.
 
 ---
@@ -1891,6 +1945,9 @@ If a command compiles in Search but fails in Edge Processor:
 # Splunk SPL + SPL2
 
 # Chapter 4 — Search Commands Reference (Classified) & Time-Based Analysis
+
+**Part:** III — Command Reference  
+**Type:** Reference
 
 > **Goal**: Look up any command — see its classification, syntax, and key behaviors instantly. Master time as a first-class dimension with streaming commands.
 
@@ -3088,6 +3145,9 @@ index=auth
 
 # Chapter 5 — Sequence & Correlation Analysis + SOC Detection Patterns
 
+**Part:** IV — Detection Patterns & Hunting  
+**Type:** Worked Example
+
 > **Goal**: Detect patterns across ordered events — brute force, beaconing, lateral movement, exfiltration. Production-ready detection logic mapped to MITRE ATT&CK.
 
 ---
@@ -3593,6 +3653,9 @@ index=proxy
 # Splunk SPL + SPL2
 
 # Chapter 6 — Edge/Ingest Processor Pipeline Design + Custom Commands
+
+**Part:** V — Pipeline & Ingest Processing  
+**Type:** Procedure
 
 > **Goal**: Build ingestion pipelines that filter, mask, route, and enrich data BEFORE it hits the index. Extend SPL with custom logic when built-in commands aren't enough.
 
@@ -4452,6 +4515,9 @@ index=_internal sourcetype=splunkd component=ScriptRunner
 # Splunk SPL + SPL2
 
 # Chapter 7 — Performance, Reference & Cheat Sheets
+
+**Part:** VII — Performance & Optimization  
+**Type:** Reference
 
 > **Goal**: Make searches fast. Quick lookup for decisions, syntax differences, and anti-patterns.
 
