@@ -1,0 +1,101 @@
+name: Check Documentation
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  check-links:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v3
+      - name: Check for broken markdown links
+        run: |
+          # Check for broken internal links (links to headers within same file)
+          python3 -c "
+import re, sys
+import glob
+
+errors = []
+for md_file in glob.glob('*.md'):
+    with open(md_file) as f:
+        content = f.read()
+    
+    # Find all headings
+    headings = set()
+    for line in content.split('\n'):
+        if line.startswith('#'):
+            # Extract heading text
+            heading = re.sub(r'^#+\s*', '', line).strip()
+            # Create anchor: lowercase, replace spaces with hyphens, remove special chars
+            anchor = heading.lower()
+            anchor = re.sub(r'[^\w\s-]', '', anchor)
+            anchor = re.sub(r'\s+', '-', anchor)
+            anchor = anchor.strip('-')
+            headings.add(anchor)
+    
+    # Find all internal links
+    links = re.findall(r'\]\(([^)]*#.*)\)', content)
+    for link in links:
+        # Extract the anchor part
+        anchor = link.split('#')[1]
+        # Clean the anchor
+        anchor_clean = anchor.lower()
+        anchor_clean = re.sub(r'[^\w\s-]', '', anchor_clean)
+        anchor_clean = re.sub(r'\s+', '-', anchor_clean)
+        anchor_clean = anchor_clean.strip('-')
+        
+        if anchor_clean not in headings:
+            errors.append(f'{md_file}: Broken link to #{anchor}')
+    
+    if errors:
+        print('Broken links found:')
+        for e in errors:
+            print(f'  {e}')
+        sys.exit(1)
+    else:
+        print('No broken links found.')
+"
+
+      - name: Check heading numbering
+        run: |
+          # Check that chapter headings follow the expected numbering pattern
+          python3 -c "
+import re, sys
+import glob
+
+errors = []
+for md_file in ['spl.md']:
+    with open(md_file) as f:
+        content = f.read()
+    
+    # Find all chapter headings
+    headings = re.findall(r'^## (\d+)\s*·', content, re.MULTILINE)
+    chapter_nums = [int(h) for h in headings]
+    
+    # Check for gaps
+    if chapter_nums:
+        expected = list(range(1, max(chapter_nums) + 1))
+        missing = [n for n in expected if n not in chapter_nums]
+        if missing:
+            print(f'Missing chapters in {md_file}: {missing}')
+            errors.extend(missing)
+    
+    if errors:
+        sys.exit(1)
+    else:
+        print(f'Chapter numbering OK: {chapter_nums}')
+"
+
+      - name: Verify file structure
+        run: |
+          # Check that key files exist
+          for f in README.md spl.md README.md; do
+            if [ ! -f "$f" ]; then
+              echo "Missing: $f"
+              exit 1
+            fi
+          done
+          echo "All key files present."
