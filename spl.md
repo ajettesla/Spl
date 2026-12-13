@@ -753,15 +753,10 @@ labs/
 - **Chapter 2**: Command Classification Taxonomy — every command categorized by execution behavior
 - **Chapter 3**: SPL vs SPL2 Deep Comparison — 40+ syntax mappings, compatibility profiles
 - **Chapter 4**: Search Commands Reference — every command with classification badge
-- **Chapter 5**: Time-Based Analysis & Streaming Commands — `streamstats`, `eventstats`, `autoregress`, `delta`
-- **Chapter 6**: Sequence & Correlation Analysis — detection patterns
-- **Chapter 7**: Edge/Ingest Processor Pipeline Design + Performance + Reference
+- **Chapter 5**: Sequence & Correlation Analysis — detection patterns
+- **Chapter 6**: Edge/Ingest Processor Pipeline Design — custom commands
+- **Chapter 7**: Performance, Reference & Cheat Sheets
 ---
-
-
-# Splunk SPL + SPL2
-
-# Chapter 2 — Command Classification Taxonomy: How Splunk Executes Searches
 
 **Part:** II — Language & Command Taxonomy  
 **Type:** Reference
@@ -1382,19 +1377,14 @@ Is this a custom command?
 
 - **Chapter 3**: SPL vs SPL2 Deep Comparison — 40+ syntax mappings, compatibility profiles
 - **Chapter 4**: Search Commands Reference — every command with classification badge
-- **Chapter 5**: Time-Based Analysis & Streaming Commands — `streamstats`, `eventstats`, `autoregress`, `delta`
-- **Chapter 6**: Edge/Ingest Processor Pipeline Design + Sequence Detection
-- **Chapter 7**: Performance, SOC Patterns & Reference
+- **Chapter 5**: Sequence & Correlation Analysis — `streamstats`, `eventstats`, `autoregress`, `delta`
+- **Chapter 6**: Edge/Ingest Processor Pipeline Design — pipeline commands
+- **Chapter 7**: Performance, Reference & Cheat Sheets
 ---
-
-
-# Splunk SPL + SPL2
 
 # Chapter 3 — SPL vs SPL2: Deep Comparison
 
 **Part:** II — Language & Command Taxonomy  
-**Type:** Reference
-
 > **Goal**: SPL2 is not "new SPL" — it's a dual-syntax language. Understand semantic differences, not just syntax. Includes SPL2 compatibility profiles.
 
 ---
@@ -1966,13 +1956,10 @@ If a command compiles in Search but fails in Edge Processor:
 ## 3.18 What's Next
 
 - **Chapter 4**: Search Commands Reference — every command with classification badge
-- **Chapter 5**: Time-Based Analysis & Streaming Commands — `streamstats`, `eventstats`, `autoregress`, `delta`
-- **Chapter 6**: Edge/Ingest Processor Pipeline Design + Sequence Detection
-- **Chapter 7**: Performance, SOC Patterns & Reference
+- **Chapter 5**: Sequence & Correlation Analysis — `streamstats`, `eventstats`, `autoregress`, `delta`
+- **Chapter 6**: Edge/Ingest Processor Pipeline Design — pipeline commands
+- **Chapter 7**: Performance, Reference & Cheat Sheets
 ---
-
-
-# Splunk SPL + SPL2
 
 # Chapter 4 — Search Commands Reference (Classified) & Time-Based Analysis
 
@@ -1980,8 +1967,6 @@ If a command compiles in Search but fails in Edge Processor:
 **Type:** Reference
 
 > **Goal**: Look up any command — see its classification, syntax, and key behaviors instantly. Master time as a first-class dimension with streaming commands.
-
----
 
 ## 4.1 Classification Badges
 
@@ -3288,12 +3273,9 @@ index=auth
 ### 4.20 What's Next
 
 - **Chapter 5**: Sequence & Correlation Analysis — detection patterns using streaming commands
-- **Chapter 6**: Edge/Ingest Processor Pipeline Design + Custom Commands
-- **Chapter 7**: Performance, SOC Patterns & Reference
+- **Chapter 6**: Edge/Ingest Processor Pipeline Design — custom commands
+- **Chapter 7**: Performance, Reference & Cheat Sheets
 ---
-
-
-# Splunk SPL + SPL2
 
 # Chapter 5 — Sequence & Correlation Analysis + SOC Detection Patterns
 
@@ -3303,8 +3285,6 @@ index=auth
 > **Goal**: Detect patterns across ordered events — brute force, beaconing, lateral movement, exfiltration. Production-ready detection logic mapped to MITRE ATT&CK.
 
 ---
-
-## 5.1 Why Sequence Matters
 
 ```
 Aggregation answers:     "How many?"
@@ -3713,6 +3693,7 @@ definition = index=firewall action=allow
 ```spl
 | sendalert notable, param.rule_name="Brute Force - $user$", param.severity=$severity$
 ```
+*Note: `sendalert notable` is Splunk Enterprise Security (ES) version-dependent. Not available in core Splunk without ES installed.*
 
 ---
 
@@ -3801,9 +3782,6 @@ index=proxy
 - **Chapter 7**: Performance, Reference & Cheat Sheets
 ---
 
-
-# Splunk SPL + SPL2
-
 # Common Detection Patterns (Cross-Platform)
 
 This section documents detection patterns that appear across **SPL**, **CQL** and **YARA-L**. Each pattern shows the SPL form first, then notes how the same logic translates to CQL and YARA-L. Use these as starting points — replace field names, values and thresholds with your own environment's data.
@@ -3816,8 +3794,6 @@ Use a lookup file to drop known-good events or flag known-bad ones.
 
 ```spl
 # Denylist: known-bad IPs (inline for small sets)
-| where NOT match(src_ip, "^(10\.0\.1\.10|10\.0\.1\.11|10\.0\.1\.12)$")
-
 # Allowlist: lookup drops known-good service accounts
 | lookup svc_accounts.csv account OUTPUT found
 | where isnull(found)
@@ -4885,9 +4861,6 @@ index=_internal sourcetype=splunkd component=ScriptRunner
 - **Chapter 7**: Performance, Reference & Cheat Sheets
 ---
 
-
-# Splunk SPL + SPL2
-
 # Chapter 7 — Performance, Reference & Cheat Sheets
 
 **Part:** VII — Performance & Optimization  
@@ -4903,8 +4876,6 @@ index=_internal sourcetype=splunkd component=ScriptRunner
 Index Structure:
 ━━━━━━━━━━━━━━━━━
 Index (e.g., windows)
-    ├── hot/          (actively writing)
-    ├── warm/         (read-only, compressed)
     ├── cold/         (older, compressed)
     └── frozen/       (archived/deleted)
 

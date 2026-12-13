@@ -1,4 +1,4 @@
-# Splunk SPL + SPL2 — Complete Reference (v2.0)
+# Splunk SPL + SPL2 — Complete Reference (v3.0)
 
 A comprehensive, structured reference for Splunk Search Processing Language (SPL) and SPL2, designed for SOC analysts, detection engineers, and Splunk architects.
 
@@ -51,12 +51,12 @@ STREAMING (distributed)
 ├── filter: where, search, regex, match
 ├── transform: eval, rex, replace, rename, fields
 ├── enrich: lookup
-├── stats: streamstats (windowed), accum, autoregress, delta
+├── stats: streamstats*, accum, autoregress, delta
 └── structure: mvexpand, expand, flatten
 
 STREAMING (centralized)
 ├── sort, head, tail, dedup
-├── streamstats (global/window=0), eventstats
+├── streamstats (global/window=0)*, eventstats
 └── stats (without BY), chart, timechart
 
 NON-STREAMING (reporting)
@@ -81,6 +81,8 @@ CUSTOM COMMAND TYPES
 ├── Reporting (events → summary)
 └── Distributable vs Centralized
 ```
+
+* `streamstats` is distributable only when used with `window=` or `global=false`; by default it runs centralized on the search head. See section 2.14 for mode-dependent classification details.
 
 ## Prerequisites
 
