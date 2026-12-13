@@ -23,7 +23,7 @@
 ### Part V — Pipeline & Ingest Processing
 - [Chapter 6 — Edge/Ingest Processor Pipeline Design + Custom Commands](#chapter-6--edgeingest-processor-pipeline-design--custom-commands) — **Procedure**
 
-### Part VII — Performance & Optimization
+### Part VI — Performance & Optimization
 - [Chapter 7 — Performance, Reference & Cheat Sheets](#chapter-7--performance-reference--cheat-sheets) — **Reference**
 
 ### Appendix
@@ -314,9 +314,9 @@ Raw Data → [EP/IP: SPL2 Pipeline] → Destination
 
 ---
 
-## 1.13 Search Fundamentals: Pipeline, `search` vs `where`, SPL2 Syntax
+## 1.14 Search Fundamentals: Pipeline, `search` vs `where`, SPL2 Syntax
 
-### 1.13.1 The Pipeline Model
+### 1.14.1 The Pipeline Model
 
 Every SPL search is a **pipeline** — commands connected by `|`.
 
@@ -342,7 +342,7 @@ Flow:
 
 ---
 
-### 1.13.2 Traditional SPL: Implicit `search`
+### 1.14.2 Traditional SPL: Implicit `search`
 
 In traditional SPL, a search starting with field-value pairs **implicitly** runs the `search` command.
 
@@ -362,7 +362,7 @@ index=windows
 
 ---
 
-### 1.13.3 SPL2: Explicit `search` and `FROM`
+### 1.14.3 SPL2: Explicit `search` and `FROM`
 
 SPL2 requires explicit generating commands.
 
@@ -381,7 +381,7 @@ WHERE EventCode=4625 AND earliest=-1h
 
 ---
 
-### 1.13.4 Three Ways to Write the Same Search
+### 1.14.4 Three Ways to Write the Same Search
 
 | Style | Syntax | When to Use |
 |-------|--------|-------------|
@@ -393,7 +393,7 @@ All three produce **identical results** on the same data.
 
 ---
 
-## 1.14 `search` Command vs `where` Command: The Critical Difference
+## 1.15 `search` Command vs `where` Command: The Critical Difference
 
 **This is the #1 source of confusion. They are not interchangeable.**
 
@@ -464,7 +464,7 @@ index=windows user!="admin"
 
 ---
 
-## 1.15 SPL2 Structured Syntax: Clauses in Fixed Order
+## 1.16 SPL2 Structured Syntax: Clauses in Fixed Order
 
 SPL2 Structured (`FROM ... WHERE ... GROUP BY ... SELECT ...`) has fixed clause order:
 
@@ -494,7 +494,7 @@ OFFSET
 
 ---
 
-## 1.16 Wildcards: `*` in `search` vs `%`/`_` in `LIKE`
+## 1.17 Wildcards: `*` in `search` vs `%`/`_` in `LIKE`
 
 ### `search` command (and traditional SPL)
 ```spl
@@ -521,7 +521,7 @@ WHERE match(CommandLine, "(?i)powershell")
 
 ---
 
-## 1.17 Regular Expressions: `regex` vs `match()` vs `rex`
+## 1.18 Regular Expressions: `regex` vs `match()` vs `rex`
 
 | Command/Function | Purpose | Syntax |
 |------------------|---------|--------|
@@ -620,7 +620,7 @@ index=windows NOT user=*
 
 ---
 
-## 1.18 Building a Search Step by Step
+## 1.19 Building a Search Step by Step
 
 **Investigation question**: "Which users had failed logons in the last hour?"
 
@@ -652,7 +652,7 @@ LIMIT 10
 
 ---
 
-## 1.19 Command Classification Primer (Preview)
+## 1.20 Command Classification Primer (Preview)
 
 Every SPL command has a runtime behavior. Knowing the classification tells you: where it runs, memory impact, parallelization, and pipeline ordering.
 
@@ -668,7 +668,7 @@ Every SPL command has a runtime behavior. Knowing the classification tells you: 
 
 ---
 
-## 1.20 SPL2 Compatibility Profiles: Why Syntax Compiles in One Product but Fails in Another
+## 1.21 SPL2 Compatibility Profiles: Why Syntax Compiles in One Product but Fails in Another
 
 SPL2 is a shared language, but **each Splunk product implements a subset**. A **compatibility profile** is the list of SPL2 features supported by a particular product.
 
@@ -705,7 +705,7 @@ Current command list: `branch, decrypt, eval, expand, fields, flatten, from, if,
 
 ---
 
-## 1.21 Evidence Standard (Required for All Examples)
+## 1.22 Evidence Standard (Required for All Examples)
 
 Every substantial example in this reference follows this standard:
 
@@ -725,7 +725,7 @@ Every substantial example in this reference follows this standard:
 
 ---
 
-## 1.22 Labs (Hands-On Practice)
+## 1.23 Labs (Hands-On Practice)
 
 This repository includes a synthetic dataset for hands-on validation:
 
@@ -748,7 +748,7 @@ labs/
 
 ---
 
-## 1.23 What's Next
+## 1.24 What's Next
 
 - **Chapter 2**: Command Classification Taxonomy — every command categorized by execution behavior
 - **Chapter 3**: SPL vs SPL2 Deep Comparison — 40+ syntax mappings, compatibility profiles
@@ -5636,7 +5636,7 @@ The partition is not normally written into the `$pipeline` statement itself. `$s
 
 ---
 
-# 2. Why your pipeline says "configure the pipeline to specify subset of data to process"
+# 2. Why the builder asks for a partition
 
 Suppose you enter:
 
@@ -5685,7 +5685,7 @@ The `from $source` command is the reference to the partition-selected subset. Sp
 
 ---
 
-# 3. Important correction to your comment
+# 3. Pipeline statement requirements: `import`, `$pipeline`, `from $source`, `into $destination`
 
 You currently have:
 
@@ -6363,7 +6363,7 @@ Splunk explicitly documents that `route`, `thru`, and `branch` can be used multi
 
 ---
 
-# 20. Important correction in your current pipeline: `index=linux`
+# 20. `index=` assignment: quote literal string values
 
 You wrote:
 
@@ -6829,7 +6829,7 @@ creates a new summary result for each host.
 
 ---
 
-# 33. When should you use `stats`?
+# 33. When to use `stats`
 
 Use it when the downstream system needs a summary rather than every raw event.
 
@@ -7156,7 +7156,7 @@ mvexpand
 
 ---
 
-# 43. A complete pipeline design for your current use case
+# 43. Complete pipeline design pattern
 
 Requirement:
 
@@ -7915,7 +7915,7 @@ Current Splunk documentation explicitly warns to configure a default destination
 
 ---
 
-# 63. A complete architecture for your lab
+# 63. Complete lab architecture pattern
 
 Use this as your default design pattern:
 
@@ -8499,3 +8499,1065 @@ INTO
 ```
 
 The exact order should always follow the actual data and the required result. The goal is not to use every command; the goal is to use the smallest number of correct operations in the right places.
+
+---
+
+# Chapter 8 — Arrays & Multivalue Fields
+
+**Part:** III — Command Reference  
+**Type:** Reference
+
+**Why this exists:** Security events often contain lists — multiple IP addresses, multiple DNS answers, multiple users in a group, multiple processes in a command line. SPL represents these as multivalue fields. If you treat a multivalue field as a single value, your equality tests, counts, and lookups will silently return wrong results.
+
+**What it is:** Multivalue fields (fields that hold more than one value), the `mv*` family of commands (`mvcombine`, `mvexpand`, `mvfilter`, `mvindex`, `mvjoin`, `mvzip`, `nomv`), and functions like `isnull()`, `isnotnull()`, `count()`, `values()`, `list()`, `dc()`.
+
+**How to use it:** Identify whether your field is multivalue. Use `mvexpand` to split one event with multiple values into one event per value. Use `mvfilter` to keep only values matching a condition. Use `mvjoin` to join multivalue values into a string. Use `values()` or `list()` in `stats` to collect all distinct or all values per group.
+
+**What can go wrong:** A multivalue field compared with `=` matches if any value matches — `user != "admin"` can still match if any value in the multivalue field is not "admin". `mvexpand` increases event count — one event with 100 values becomes 100 events. `values()` returns distinct values sorted alphabetically; `list()` returns all values in order but can be very large.
+
+---
+
+### Multivalue field basics
+
+```spl
+# A multivalue field: user=alice, user=bob, user=charlie
+# Test: does ANY value match?
+| where user="bob"
+
+# Test: does NO value match?
+| where NOT user="bob"
+
+# Count distinct values per host
+| stats values(user) AS users BY host
+
+# Count all values (including duplicates) per host
+| stats list(user) AS all_users BY host
+
+# Count of distinct values
+| stats dc(user) AS unique_users BY host
+```
+
+**Why `values()` vs `list()` matters:** `values(user)` returns distinct, alphabetically sorted values — good for "which users appeared". `list(user)` returns all values in event order — good for "what was the sequence" but can explode on high-cardinality fields.
+
+---
+
+### mvexpand — one event per value
+
+```spl
+# One event with user="alice,bob,charlie" becomes three events
+| mvexpand user
+
+# Limit expansion
+| mvexpand user limit=10
+```
+
+**Why:** When you need to analyze each value individually — for example, check each IP in a list against a threat-intel feed.
+
+**Skepticism:** `mvexpand` multiplies event count. One event with 100 multivalue entries becomes 100 events. Use `limit=` to cap expansion. After `mvexpand`, the original single-event context is lost — each expanded event is independent.
+
+---
+
+### mvfilter — keep values matching a condition
+
+```spl
+# Keep only IPs in a specific range
+| mvfilter match(src_ip, "^10\.0\.")
+
+# Remove nulls
+| mvfilter isnull(user) == false
+```
+
+**Why:** Filter within a multivalue field without expanding to separate events.
+
+**Skepticism:** `mvfilter` operates on values, not events. The event survives if at least one value passes — but other values are removed from the field.
+
+---
+
+### mvjoin — combine multivalue into string
+
+```spl
+| mvjoin user ", "
+```
+
+**Why:** Convert a multivalue field back to a single string for display or downstream comparison.
+
+**Skepticism:** The join delimiter must not appear in the values themselves, or you can't tell where one value ends and another begins.
+
+---
+
+### mvindex — access specific position
+
+```spl
+| eval first_user = mvindex(user, 0)
+| eval last_user = mvindex(user, -1)
+```
+
+**Why:** Get the first, last, or Nth value from a multivalue field.
+
+**Skepticism:** Multivalue order is not guaranteed unless the field was created in a known order. `mvindex(user, 0)` may not be the "first" event's value.
+
+---
+
+### nomv — convert multivalue to single value
+
+```spl
+| nomv user
+```
+
+**Why:** Collapse a multivalue field into a single value (the first one) so downstream commands that don't support multivalue fields can work.
+
+**Skepticism:** You lose all values except the first. Only use when you know there should be only one value or you don't care about the rest.
+
+---
+
+### Chapter 8 Quick Skepticism — Arrays & Multivalue Limitations
+
+| Situation | Problem | Avoidance |
+|-----------|---------|-----------|
+| `user != "admin"` on multivalue field | Matches if ANY value is not "admin" | Use `mvfilter` or `mvcount()` to test all values |
+| `mvexpand` on high-cardinality field | Event count explodes | Add `limit=`; filter before expanding |
+| `values()` on high-cardinality field | Large sorted list, slow | Use `dc()` for count, `list()` only when order matters |
+| `mvindex(user, 0)` assumes order | Order not guaranteed | Don't assume index 0 is first/most recent |
+| `nomv` loses values | Only first value survives | Verify single-value expectation first |
+| `list()` memory | Can consume huge memory | Use `values()` for distinct, `dc()` for count only |
+
+---
+
+# Chapter 9 — Functions Deep-Dive (eval & Multivalue Functions)
+
+**Part:** III — Command Reference  
+**Type:** Reference
+
+**Why this exists:** SPL's `eval` command and its family of functions (`if()`, `case()`, `match()`, `replace()`, `coalesce()`, `tonumber()`, `tostring()`, `isnull()`, `isnotnull()`, `mvcount()`, etc.) transform, test, and calculate field values. Using the wrong function or misunderstanding its behavior produces silent errors — wrong calculations, missed detections, or corrupted fields.
+
+**What it is:** All eval functions categorized by purpose: conditional (`if`, `case`, `match`), conversion (`tonumber`, `tostring`, `mvcount`), null handling (`isnull`, `isnotnull`, `coalesce`), string (`replace`, `lower`, `upper`, `substr`, `len`), and multivalue (`mvcount`, `mvindex`, `mvjoin`, `mvfilter`, `mvexpand`, `mvzip`, `mvcombine`, `nomv`).
+
+**How to use it:** Use `eval` in the pipeline to create or modify fields. Use `if()` for binary choices, `case()` for multiple conditions, `match()` for regex tests, `coalesce()` for picking the first non-null value, `tonumber()`/`tostring()` for type conversion.
+
+**What can go wrong:** `if()` and `case()` return NULL when no condition matches — not 0 or empty string. `match()` returns 1/0, not true/false. `coalesce()` returns the first non-null value, which may be unexpected if earlier values are empty strings (not null). Type mismatches in arithmetic produce NULL, not errors.
+
+---
+
+### Conditional functions
+
+```spl
+# Binary choice
+| eval risk_level=if(bytes > 1000000, "HIGH", "LOW")
+
+# Multiple conditions (first match wins)
+| eval severity=case(
+    bytes > 10000000, "CRITICAL",
+    bytes > 1000000, "HIGH",
+    bytes > 100000, "MEDIUM",
+    1=1, "LOW"
+)
+
+# Regex test (returns 1 or 0)
+| eval is_powershell=match(CommandLine, "(?i)powershell")
+
+# First non-null value
+| eval user=coalesce(user, user_id, "unknown")
+```
+
+**Why `case()` vs multiple `if()`:** `case()` evaluates conditions in order and returns on the first match — cleaner than nested `if()`. The final `1=1` (or `true`) acts as a default.
+
+**Skepticism:** `if()` returns NULL when the condition is false and no `else` is provided — not 0. `case()` without a final catch-all returns NULL for unmatched cases. `match()` returns 1/0 (numeric), not boolean — use `where match(...) > 0` or `where match(...) == 1`.
+
+---
+
+### Null handling functions
+
+```spl
+# Check if field is missing
+| where isnull(user)
+
+# Check if field exists
+| where isnotnull(user)
+
+# Pick first available value
+| eval effective_user=coalesce(user, user_id, src_user, "unknown")
+```
+
+**Why:** Distinguish between "field doesn't exist" and "field exists but is empty." `coalesce()` chains multiple fields together.
+
+**Skepticism:** `coalesce()` skips null values but NOT empty strings. If `user=""` (empty string) and `user_id="admin"`, `coalesce(user, user_id)` returns `""`, not `"admin"`. Use `if(isnull(user) OR user="", user_id, user)` for empty-or-null handling.
+
+---
+
+### Type conversion functions
+
+```spl
+# String to number
+| eval bytes_num=tonumber(bytes_str)
+
+# Number to string
+| eval bytes_str=tostring(bytes_num)
+
+# Multivalue count
+| eval mv_count=mvcount(user)
+```
+
+**Why:** Ensure correct types before arithmetic or comparison. `mvcount()` tells you how many values are in a multivalue field.
+
+**Skepticism:** `tonumber()` returns NULL if the string isn't a valid number — silently. `tostring()` on a number may produce scientific notation for very large values.
+
+---
+
+### String functions
+
+```spl
+# Replace text
+| eval clean_cmd=replace(CommandLine, "-enc\s+\w+", "-enc ***")
+
+# Lower/upper case
+| eval lower_user=lower(user)
+
+# Substring
+| eval domain=substr(user, 5, 10)
+
+# Length
+| eval pwd_len=len(password)
+```
+
+**Why:** Text transformation for normalization, masking, or extraction.
+
+**Skepticism:** `replace()` uses regex — special characters need escaping. `substr()` uses 1-based indexing (position 1 is the first character), unlike many programming languages.
+
+---
+
+### Multivalue functions in eval
+
+```spl
+# Count values in a multivalue field
+| eval mv_count=mvcount(user)
+
+# Get value at index
+| eval first_ip=mvindex(src_ip, 0)
+
+# Join multivalue into string
+| eval user_list=mvjoin(user, ", ")
+
+# Filter multivalue values (returns filtered multivalue)
+| eval filtered_ips=mvfilter(match(src_ip, "^10\.0\."))
+```
+
+**Skepticism:** `mvfilter()` inside `eval` returns a multivalue field, not a boolean. Use `mvcount(mvfilter(...)) > 0` to test if any values passed.
+
+---
+
+### Chapter 9 Quick Skepticism — Function Limitations
+
+| Function | When NOT to use | Better alternative |
+|----------|----------------|-------------------|
+| `if()` without else | Need a default value | Always provide else, or use `coalesce()` |
+| `case()` without catch-all | Unmatched cases return NULL | Add `1=1, "default"` as last case |
+| `match()` as boolean | Returns 1/0, not true/false | Use `where match(...) > 0` |
+| `coalesce()` with empty strings | Empty string is NOT null | Use `if(field="" OR isnull(field), alt, field)` |
+| `tonumber()` on invalid strings | Returns NULL silently | Check `isnotnull(tonumber(...))` first |
+| `substr()` position | 1-based, not 0-based | Remember position 1 = first character |
+| `replace()` with special chars | Regex special chars need escaping | Escape `.`, `*`, `+`, `?`, etc. |
+
+---
+
+# Chapter 10 — Metrics & Historical Statistics (Baseline & Anomaly Detection)
+
+**Part:** IV — Detection Patterns & Hunting  
+**Type:** Procedure
+
+**Why this exists:** Detection isn't just about matching known-bad patterns — it's about detecting when current activity deviates from what's normal. SPL provides `eventstats`, `streamstats`, `timechart`, `stats`, and lookup-based baselines to compare current events against historical averages, medians, percentiles, and counts.
+
+**What it is:** Historical baseline calculation using `eventstats` (attach aggregate to each event), `streamstats` (running calculations), `stats`/`timechart` (aggregation over time buckets), and lookup files (pre-computed baselines). Also covers anomaly detection using `anomalydetection` and `predict` commands.
+
+**How to use it:** Calculate a baseline from historical data (e.g., average daily login count per user over 7 days). Compare current activity against that baseline. Flag when current value exceeds baseline × threshold (e.g., 2× average, 3× standard deviation).
+
+**What can go wrong:** Baselines change over time — last month's normal isn't this month's normal. A baseline with too little data (e.g., 3 days) is unreliable. Seasonal patterns (weekday vs weekend, business hours vs night) invalidate simple averages. Zero values in baseline data skew averages.
+
+---
+
+### Baseline comparison: current vs historical average
+
+```spl
+# Step 1: Calculate baseline from last 7 days
+index=auth EventCode=4624 earliest=-7d@d latest=@d
+| stats avg(count) AS avg_daily_logins BY user
+
+# Step 2: Compare current day against baseline
+index=auth EventCode=4624 earliest=@d
+| stats count AS today_logins BY user
+| eval baseline=avg_daily_logins
+| where today_logins > (baseline * 2)
+```
+
+**Why:** Detect when a user's login count today is more than 2× their 7-day average — possible credential stuffing or account takeover.
+
+**Skepticism:** The baseline from Step 1 is static — it doesn't update as new events arrive. For true real-time comparison, use `eventstats` on a combined search spanning baseline + current periods.
+
+---
+
+### eventstats — attach baseline to each event
+
+```spl
+# Calculate average bytes per host, attach to every event
+index=network
+| eventstats avg(bytes) AS host_avg_bytes BY host
+| where bytes > (host_avg_bytes * 3)
+```
+
+**Why:** `eventstats` adds the aggregate to every individual event, so you can compare each event to its group average without losing the original events.
+
+**Skepticism:** Centralized command — all events go to search head. High-cardinality `BY` fields (e.g., `BY src_ip`) can explode memory. Not suitable for streaming dashboards.
+
+---
+
+### streamstats — running calculations
+
+```spl
+# Running count of failures per user, reset on success
+index=auth EventCode IN (4624, 4625)
+| sort 0 _time
+| streamstats count(eval(EventCode=4625)) AS failures
+    reset_after="(EventCode=4624)"
+    BY user
+| where EventCode=4624 AND failures >= 5
+```
+
+**Why:** Detect 5 failures followed by a success — brute force pattern. `streamstats` maintains running state as events flow through.
+
+**Skepticism:** Requires sorted events (`sort 0 _time`) for correct results. `window=0` or `global=t` forces centralized execution. Running state resets on new search jobs.
+
+---
+
+### timechart — time-bucketed aggregation
+
+```spl
+# Failures per 5 minutes per user
+index=auth EventCode=4625
+| bin _time span=5m
+| stats count AS failures BY _time, user
+| where failures > 10
+```
+
+**Why:** Detect bursts — more than 10 failures from one user in any 5-minute window.
+
+**Skepticism:** Events exactly on bucket boundaries go to one bucket only. Missed buckets (no events) produce no row — don't confuse "no row" with "zero count."
+
+---
+
+### anomalydetection — statistical outlier detection
+
+```spl
+# Detect unusual byte patterns over time
+index=network
+| timechart span=1h sum(bytes) AS total_bytes
+| anomalydetection total_bytes
+| where anomaly=1
+```
+
+**Why:** Let SPL automatically detect statistical outliers without manually setting thresholds.
+
+**Skepticism:** `anomalydetection` uses expected value and standard deviation — needs sufficient historical data (at least 10+ points). Not suitable for detecting known-bad patterns (use lookup/denylist instead).
+
+---
+
+### predict — forecast future values
+
+```spl
+# Predict login counts for next 24 hours
+index=auth EventCode=4624
+| timechart span=1h count AS logins
+| predict logins
+| where logins > upper95(logins)
+```
+
+**Why:** Flag when actual values exceed the predicted 95% confidence interval — possible anomalous activity.
+
+**Skepticism:** `predict` needs at least 100 data points for reliable forecasts. Seasonal patterns (daily/weekly cycles) require `period` parameter. Not a replacement for threshold-based detection of known-bad patterns.
+
+---
+
+### Chapter 10 Quick Skepticism — Metrics Limitations
+
+| Situation | Problem | Avoidance |
+|-----------|---------|-----------|
+| Baseline from too few days | Unreliable average | Require minimum N days of history |
+| Simple average ignores seasonality | Weekend ≠ weekday | Split baseline by day-of-week/hour |
+| `eventstats` on high-cardinality field | Memory explosion on search head | Filter before eventstats; use smaller BY |
+| `streamstats` without sort | Incorrect running calculations | Always `sort 0 _time` first |
+| `anomalydetection` with < 10 points | Unreliable anomaly score | Require minimum historical data points |
+| `predict` without period parameter | Misses daily/weekly cycles | Add `period=24` for daily, `period=168` for weekly |
+| Zero values skew average | Average pulled down by inactive days | Use `median` instead of `avg`, or filter zeros |
+
+---
+
+# Chapter 11 — Absence Detection (Expected Event That Never Appears)
+
+**Part:** IV — Detection Patterns & Hunting  
+**Type:** Procedure
+
+**Why this exists:** Some of the most important security signals are events that *don't* happen — a logout that never follows a login, a heartbeat that stops, a daily report that doesn't arrive, a scheduled task that doesn't run. Detection isn't just about finding bad events; it's about noticing missing ones.
+
+**What it is:** Techniques for detecting missing events using `transaction`, `streamstats`, `append` with baseline comparison, `stats` with missing keys, and lookup-based expected-event tracking.
+
+**How to use it:** Define what event should happen (the "expected" event). Define the starting event (the "bound" event). Use a transaction or streamstats to link them, then filter for cases where the expected event is absent within the time window.
+
+**What can go wrong:** A missing event can mean the event never happened OR the log source failed. Distinguish between "no event" and "no log." Time windows that are too short flag normal delays; too long delay detection. A source going completely silent produces no events at all — not even a "missing" event to detect.
+
+---
+
+### Absence detection: login without logout
+
+```spl
+# Find logins without a matching logout within 30 minutes
+index=auth (EventCode=4624 OR EventCode=4647)
+| transaction user, src_ip maxspan=30m maxpause=5m
+    startswith=eval(EventCode=4624)
+    endswith=eval(EventCode=4647)
+| where duration > 0 AND eventcount=1
+| table _time, user, src_ip, duration, eventcount
+```
+
+**Why:** `transaction` groups login (4624) and logout (4647) events by user+source IP. `eventcount=1` means only the login event exists — no logout followed within 30 minutes.
+
+**Skepticism:** `transaction` is memory-intensive and centralized. For high-volume environments, use `streamstats` instead. A logout on a different machine or different session ID won't match — consider what "matching logout" means in your environment.
+
+---
+
+### Absence detection: heartbeat stopped
+
+```spl
+# Find hosts that stopped sending heartbeat events
+index=monitor sourcetype=heartbeat
+| stats last(_time) AS last_heartbeat BY host
+| eval now=now()
+| eval minutes_since=(now - last_heartbeat) / 60
+| where minutes_since > 15
+| table host, last_heartbeat, minutes_since
+```
+
+**Why:** Detect hosts that should send heartbeats but haven't in 15 minutes — possible agent failure, network isolation, or host shutdown.
+
+**Skepticism:** `now()` is evaluated at search time, not per-event. A host that never sent a heartbeat won't appear in results at all — no row means "never heard from," not "stopped." Use a lookup of expected hosts to detect complete silence.
+
+---
+
+### Absence detection: scheduled task didn't run
+
+```spl
+# Find scheduled tasks that should run daily but didn't today
+| inputlookup expected_tasks.csv
+| eval today=strftime(now(), "%Y-%m-%d")
+| append [ search index=windows sourcetype="TaskScheduler" earliest=@d
+    | stats values(_time) AS last_run BY task_name ]
+| stats values(last_run) AS last_run BY task_name
+| where isnull(last_run) OR strftime(last_run, "%Y-%m-%d") != today
+| table task_name, last_run
+```
+
+**Why:** Compare an expected task list (lookup) against actual task execution events. Tasks missing from today's events are flagged.
+
+**Skepticism:** `append` combines two searches — both must complete. Subsearch limits (50k rows, 60 seconds) apply to the `[ search ... ]` part. Tasks that ran but failed to log won't be detected — verify task logging is enabled.
+
+---
+
+### Absence detection: daily report missing
+
+```spl
+# Find expected daily reports that didn't arrive
+| inputlookup expected_reports.csv
+| append [ search index=reports earliest=@d
+    | stats max(_time) AS last_report BY report_name ]
+| stats values(last_report) AS last_report BY report_name
+| where isnull(last_report)
+| table report_name
+```
+
+**Why:** Compare expected reports against actual report-generation events. Missing reports indicate pipeline failures, data source issues, or job failures.
+
+**Skepticism:** Same as above — `append` limits apply. Reports that generated but with empty results still produce events — verify what "missing" means in your context.
+
+---
+
+### Absence detection: source went silent
+
+```spl
+# Find data sources that stopped sending events
+| inputlookup expected_sources.csv
+| append [ search earliest=-1h
+    | stats max(_time) AS last_seen BY host, source, sourcetype ]
+| stats values(last_seen) AS last_seen BY host, source, sourcetype
+| where isnull(last_seen)
+| table host, source, sourcetype
+```
+
+**Why:** Detect data sources that should be sending events but have gone silent in the last hour — possible collector failure, network issue, or log source misconfiguration.
+
+**Skepticism:** A source that never sent events in the lookup's timeframe won't appear. The lookup must be kept current — stale entries produce false positives.
+
+---
+
+### Chapter 11 Quick Skepticism — Absence Detection Limitations
+
+| Situation | Problem | Avoidance |
+|-----------|---------|-----------|
+| `transaction` on high-volume data | Memory explosion, slow | Use `streamstats` or `stats` instead |
+| Source went completely silent | No events to detect — no row | Use lookup of expected sources |
+| Time window too short | Normal delays flagged as absence | Align window with expected SLA |
+| Time window too long | Delayed detection | Balance between false positives and detection speed |
+| Logout on different machine | Won't match login | Define matching keys carefully (user + session, not just user) |
+| `append` with subsearch | 50k row / 60 second limits | Keep subsearch small; filter before append |
+| Lookup not current | Stale expected-events list | Automate lookup updates from CMDB/asset inventory |
+
+---
+
+# Chapter 12 — Lists, Tables & Entity Context (Reference Lists & Lookups)
+
+**Part:** IV — Detection Patterns & Hunting  
+**Type:** Procedure
+
+**Why this exists:** Detection often requires context beyond what's in the event itself — is this IP known-bad? Is this user on the watchlist? Is this host a critical asset? Reference lists and lookup tables provide that external context at search time.
+
+**What it is:** Lookup commands (`lookup`, `inputlookup`, `outputlookup`), reference lists, and entity context (asset inventory, user risk scores, IP reputation, allowlists/denylists).
+
+**How to use it:** Create lookup files (CSV) with reference data. Use `lookup` to enrich events with context fields. Use `inputlookup` to load reference data as events for comparison. Maintain lookups via scheduled searches or CMDB integration.
+
+**What can go wrong:** Lookups are static — they don't update automatically. Stale lookups produce false positives/negatives. Case sensitivity differences between event data and lookup keys cause missed matches. Large lookups force centralized execution, losing indexer parallelism.
+
+---
+
+### Lookup enrichment — add context to events
+
+```spl
+# Enrich IP with reputation data
+| lookup ip_reputation ip AS src_ip OUTPUT reputation, threat_type, confidence
+
+# Enrich user with department and risk score
+| lookup user_assets user AS target_user OUTPUT department, manager, risk_score
+
+# Filter to only high-risk results
+| lookup ip_reputation ip AS src_ip OUTPUT reputation
+| where reputation="malicious" OR confidence > 80
+```
+
+**Why:** Add context that isn't in the raw event — reputation, asset criticality, user department, geolocation.
+
+**Skepticism:** `lookup` adds fields but doesn't filter — use `where` after `lookup` to filter on enriched values. Large lookups force centralized execution (search head only).
+
+---
+
+### inputlookup — reference data as events
+
+```spl
+# Load denylist as events for comparison
+| inputlookup denylist_ips.csv
+| fields ip, threat_type, source, last_updated
+
+# Compare current events against denylist
+index=network
+| lookup denylist_ips ip AS dest_ip OUTPUT threat_type
+| where isnull(threat_type) == false
+```
+
+**Why:** Bring static reference data into the pipeline for comparison, joining, or side-by-side analysis.
+
+**Skepticism:** `inputlookup` generates events from a file — not real security events. Use for reference only. File must exist on the search head.
+
+---
+
+### outputlookup — persist results for reuse
+
+```spl
+# Save detected IPs to a lookup for future searches
+index=security notable
+| stats count BY src_ip
+| where count > 10
+| outputlookup notable_ips.csv append=true
+```
+
+**Why:** Persist detection results so other searches can reference them without re-running the detection logic.
+
+**Skepticism:** `outputlookup` overwrites unless `append=true`. Lookups aren't databases — don't use for high-frequency writes or complex queries.
+
+---
+
+### Allowlist / Denylist filtering
+
+```spl
+# Denylist: flag events matching known-bad IPs
+index=network
+| lookup denylist_ips ip AS dest_ip OUTPUT threat_type
+| where isnull(threat_type) == false
+| table _time, dest_ip, threat_type
+
+# Allowlist: drop events matching known-good
+index=auth
+| lookup allowlist_users user AS user OUTPUT is_approved
+| where isnull(is_approved)
+| table _time, user, src_ip
+```
+
+**Why:** Quickly filter known-bad (denylist) or known-good (allowlist) entities without complex detection logic.
+
+**Skepticism:** Denylists catch known threats only — zero-day and unknown threats pass through. Allowlists can hide legitimate activity if the list is incomplete.
+
+---
+
+### Entity context — asset inventory
+
+```spl
+# Enrich with asset criticality and owner
+| lookup asset_inventory host AS dest OUTPUT criticality, owner, business_unit
+
+# Filter to critical assets only
+| lookup asset_inventory host AS dest OUTPUT criticality
+| where criticality="critical"
+| table _time, dest, criticality, owner
+```
+
+**Why:** Prioritize detections by asset criticality — a suspicious event on a critical server is more important than on a workstation.
+
+**Skepticism:** Asset inventories go stale quickly. Hostnames can be reused (different machine, same name). Verify asset identifier stability before relying on lookups.
+
+---
+
+### Chapter 12 Quick Skepticism — Lookup Limitations
+
+| Situation | Problem | Avoidance |
+|-----------|---------|-----------|
+| Stale lookup data | False positives/negatives | Automate lookup updates from CMDB |
+| Case sensitivity mismatch | Missed matches | Normalize case before lookup (`lower(user)`) |
+| Large lookup file | Centralized execution, slow | Filter before lookup; use smaller files |
+| Lookup doesn't filter | Only adds fields | Add `where` after `lookup` to filter |
+| `outputlookup` overwrites | Data loss | Use `append=true` when adding records |
+| Hostname reuse | Wrong asset context | Use stable asset IDs, not just hostnames |
+| Lookup not found | Search fails | Verify lookup exists and is shared globally |
+
+---
+
+# Chapter 13 — Case Study: Cloud Storage Write → Viewer Grant
+
+**Part:** IV — Detection Patterns & Hunting  
+**Type:** Procedure
+
+**Why this exists:** Real detections combine multiple event types, time windows, and entity context into a single detection logic. This case study walks through a complete Cloud Storage detection: object write → bucket creation → broad viewer grant — showing how to chain events, extract keys, and validate each step.
+
+**What it is:** An end-to-end detection: detect when a Cloud Storage bucket is created, an object is written into it, and then a broad viewer grant (allUsers/allAuthenticatedUsers) is applied within 30 minutes.
+
+**How to use it:** Follow the sequence: (1) Discover event types in your environment, (2) Build the detection query step by step, (3) Test each step independently, (4) Combine into final detection, (5) Validate against false positives.
+
+**What can go wrong:** Bucket creation may have happened months ago — don't require it. Different actors may perform each step — don't require the same user. Object paths may use different formats — extract the bucket path carefully. Public website releases can look identical to malicious grants — verify before alerting.
+
+---
+
+### Step 1: Discover event types
+
+```spl
+index=gcaudit
+| stats count BY sourcetype, action
+| sort -count
+```
+
+**Why:** Identify which event types represent object writes, bucket creations, and IAM policy changes in your environment.
+
+**Skepticism:** Event type names vary by parser version. `storage.buckets.setIamPolicy` might map to `RESOURCE_PERMISSIONS_CHANGE` in some UDM mappings. Verify against actual logs.
+
+---
+
+### Step 2: Object write detection
+
+```spl
+index=gcaudit "storage.objects.create" action=ALLOW
+| eval bucket_path=match(target_resource_name, "^(projects/[^/]+/buckets/[^/]+)/objects/")
+| where isnull(bucket_path) == false
+| table _time, user, bucket_path, target_resource_name
+```
+
+**Why:** Extract the bucket path from object write events. The bucket path is the key that links writes to grants.
+
+**Skepticism:** Object paths may include versions, generations, or different formats. Test against actual object paths in your environment.
+
+---
+
+### Step 3: Bucket creation (optional context)
+
+```spl
+index=gcaudit "storage.buckets.create" action=ALLOW
+| table _time, user, target_resource_name
+```
+
+**Why:** Detect newly created buckets. A bucket created recently and immediately written to is more suspicious than an old bucket.
+
+**Skepticism:** The bucket may have existed for years — don't make bucket creation a required step. Make it optional context, not a hard requirement.
+
+---
+
+### Step 4: Broad viewer grant detection
+
+```spl
+index=gcaudit "storage.buckets.setIamPolicy" action=ALLOW
+| eval members=mvjoin(iam_policy_members, ", ")
+| where match(members, "(allUsers|allAuthenticatedUsers)")
+| table _time, user, target_resource_name, members
+```
+
+**Why:** Detect IAM policy changes that grant broad read access (allUsers or allAuthenticatedUsers).
+
+**Skepticism:** The member field may be multivalued or formatted differently. Test `match()` against actual grant events.
+
+---
+
+### Step 5: Chain events together (write → grant within 30 minutes)
+
+```spl
+(index="gcaudit" "storage.objects.create" action=ALLOW)
+OR (index="gcaudit" "storage.buckets.setIamPolicy" action=ALLOW (member=allUsers OR member=allAuthenticatedUsers))
+| transaction bucket_path maxspan=30m
+    startswith=eval(action="storage.objects.create")
+    endswith=eval(action="storage.buckets.setIamPolicy")
+| where duration > 0
+| table _time, bucket_path, user, duration, eventcount
+```
+
+**Why:** Link the object write and the grant by bucket path within 30 minutes. `transaction` groups events sharing the same bucket_path where the grant follows the write.
+
+**Skepticism:** `transaction` is memory-intensive. For production, consider `streamstats` or `stats` with `values()` instead. Different actors may perform write and grant — don't require the same user.
+
+---
+
+### Step 6: Add entity context (asset criticality)
+
+```spl
+(index="gcaudit" "storage.objects.create" action=ALLOW)
+OR (index="gcaudit" "storage.buckets.setIamPolicy" action=ALLOW (member=allUsers OR member=allAuthenticatedUsers))
+| transaction bucket_path maxspan=30m
+    startswith=eval(action="storage.objects.create")
+    endswith=eval(action="storage.buckets.setIamPolicy")
+| where duration > 0
+| lookup asset_inventory bucket AS bucket_path OUTPUT criticality, owner
+| where criticality="critical"
+| table _time, bucket_path, user, criticality, owner, duration
+```
+
+**Why:** Prioritize detections on critical assets — a public grant on a critical bucket is more urgent than on a test bucket.
+
+**Skepticism:** Asset inventories go stale. Bucket names may not match asset inventory keys. Verify the lookup key format.
+
+---
+
+### Step 7: Final detection rule
+
+```spl
+(index="gcaudit" "storage.objects.create" action=ALLOW)
+OR (index="gcaudit" "storage.buckets.setIamPolicy" action=ALLOW (member=allUsers OR member=allAuthenticatedUsers))
+| transaction bucket_path maxspan=30m
+    startswith=eval(action="storage.objects.create")
+    endswith=eval(action="storage.buckets.setIamPolicy")
+| where duration > 0
+| lookup asset_inventory bucket AS bucket_path OUTPUT criticality
+| where criticality="critical"
+| eval severity="HIGH"
+| eval description="Cloud Storage bucket ".bucket_path." received object write and broad viewer grant within 30 minutes"
+| table _time, severity, description, bucket_path, user, owner, duration
+```
+
+**Why:** Complete detection with severity, description, and all relevant fields for investigation.
+
+**Skepticism:** A planned public website release can look identical. Verify effective access, public access prevention settings, and object versions before escalating. Never make a bucket public just to test this rule.
+
+---
+
+### Chapter 13 Quick Skepticism — Case Study Limitations
+
+| Situation | Problem | Avoidance |
+|-----------|---------|-----------|
+| `transaction` memory intensive | Search head overload | Use `streamstats`/`stats` for production |
+| Same actor required | Misses multi-actor attacks | Don't require same user across steps |
+| Bucket creation required | Misses old buckets | Make bucket creation optional context |
+| Public website release | False positive | Verify effective access before alerting |
+| Lookup key mismatch | Missed enrichment | Verify bucket path format matches inventory |
+| No alert validation | Alert fatigue | Test against known-good and known-bad scenarios |
+
+---
+
+# Chapter 14 — Debug, Test & Release (Detection Lifecycle)
+
+**Part:** IV — Detection Patterns & Hunting  
+**Type:** Procedure
+
+**Why this exists:** A detection that works in a test search may fail in production — wrong fields, missing events, broken joins, or incorrect thresholds. A structured debug-test-release process catches problems before they reach production.
+
+**What it is:** A 7-step debugging process, test methodology, and release checklist for Splunk detections.
+
+**How to use it:** Follow the steps in order: (1) List real records, (2) Compare literal values, (3) Reduce joins, (4) Check grouping, (5) Check time, (6) Check conditions, (7) Inspect delivery. Then test in a non-production environment before enabling.
+
+**What can go wrong:** Search results and delivered alerts can legitimately differ (suppression, scheduling, throttling). A detection that matches in test may not match in production due to different data volumes or field extractions.
+
+---
+
+### Step 1: List real records
+
+```spl
+# Find real events matching your detection
+index=gcaudit "storage.objects.create" action=ALLOW
+| table _time, user, target_resource_name, action
+| head 20
+```
+
+**Why:** Before writing detection logic, see what real events look like. Record event ID, source, event time, arrival time, account, resource, action, and all candidate keys. Keep case-sensitive originals.
+
+**Skepticism:** Test data may not represent production data. Verify against events from your actual environment.
+
+---
+
+### Step 2: Compare literal values
+
+```spl
+# Check exact field values across steps
+index=gcaudit
+| stats values(target_resource_name) AS paths BY user
+| where mvcount(paths) > 1
+| table user, paths
+```
+
+**Why:** Put keys from different steps side by side. `projects/_/buckets/lab-a`, `lab-a`, and `gs://lab-a` are distinct strings — they won't join.
+
+**Skepticism:** Case sensitivity matters. `Lab-A` and `lab-a` are different values. Normalize before comparing.
+
+---
+
+### Step 3: Reduce the joins
+
+```spl
+# Test A+B and B+C separately before combining
+index=gcaudit "storage.objects.create" action=ALLOW
+| stats count BY bucket_path
+| head 10
+```
+
+**Why:** Run subsets of your detection independently. Two pairs using different intermediate records may never form a complete chain.
+
+**Skepticism:** Pair success alone doesn't establish the same intermediate record works for both pairs. Test the full chain together.
+
+---
+
+### Step 4: Check grouping
+
+```spl
+# Verify grouping key stability
+index=gcaudit
+| stats count BY bucket_path, user
+| where count > 1
+| table bucket_path, user, count
+```
+
+**Why:** Use the minimum stable key. An IP, grantor, or filename added for display can split valid matches. Put investigation details in calculated fields, not grouping keys.
+
+**Skepticism:** Over-grouping (too many keys) splits valid matches. Under-grouping (too few keys) merges unrelated events.
+
+---
+
+### Step 5: Check time
+
+```spl
+# Verify event ordering and time windows
+index=gcaudit
+| sort 0 _time
+| delta _time AS time_gap BY bucket_path
+| where time_gap > 1800
+| table _time, bucket_path, time_gap
+```
+
+**Why:** Test all events over a relevant period, then add time comparisons. Verify whether the whole chain fits within the time window and whether ties were rejected.
+
+**Skepticism:** Event time may differ from ingestion time. Clock skew at the source can make event order unreliable.
+
+---
+
+### Step 6: Check conditions
+
+```spl
+# Add threshold incrementally
+index=gcaudit "storage.objects.create" action=ALLOW
+| stats count AS write_count BY bucket_path
+| where write_count >= 1
+```
+
+**Why:** Add threshold, list, role, result filter, and required outcomes separately. Record the first point where the expected match disappears.
+
+**Skepticism:** Start with `count >= 1` (any match), then increase the threshold. Don't start with `count >= 100` — you won't know if the logic works.
+
+---
+
+### Step 7: Inspect delivery
+
+```spl
+# Check alert delivery (run in Splunk UI, not SPL)
+# Check: enabled state, schedule, delays, suppression, alert settings, visibility, routing
+```
+
+**Why:** If the rule test matches, verify the alert is actually delivered. Search rows and delivered alerts can legitimately differ (suppression windows, throttling).
+
+**Skepticism:** Test mode doesn't apply suppression. Verify suppression separately in a controlled deployment.
+
+---
+
+### Common detection errors — diagnosis table
+
+| Symptom | Likely reason | Smallest useful check |
+|---------|--------------|----------------------|
+| Zero results | Field name mismatch | Compare exact field names in raw events |
+| Too many results | Missing filter | Add one filter at a time |
+| Count too high | Join multiplication | Compare distinct event count to row count |
+| Events not joined | No equality link | Draw one equality link per new role |
+| Wrong time order | Unsorted events | `sort 0 _time` before streamstats/transaction |
+| Alert not firing | Suppression enabled | Check suppression window and alert conditions |
+
+---
+
+### Release checklist
+
+Before enabling a detection in production:
+
+- [ ] Tested against real events from your environment
+- [ ] Tested with both matching and non-matching events
+- [ ] Verified field names and values match production data
+- [ ] Checked time window and event ordering
+- [ ] Verified alert delivery (not just search results)
+- [ ] Checked suppression settings
+- [ ] Documented detection logic and false positive scenarios
+- [ ] Identified owner and review schedule
+- [ ] Set appropriate severity and notification routing
+
+---
+
+### Chapter 14 Quick Skepticism — Debug/Test/Release Limitations
+
+| Situation | Problem | Avoidance |
+|-----------|---------|-----------|
+| Test data ≠ production data | Detections fail in production | Test with real production events |
+| Search matches but alert doesn't fire | Suppression, scheduling, throttling | Verify alert delivery separately |
+| Case sensitivity | Missed matches | Normalize case before comparing |
+| `transaction` memory issues | Search head overload | Use `streamstats`/`stats` for production |
+| No owner assigned | Orphaned detections | Assign owner and review schedule before release |
+| Suppression not tested | Missed or duplicate alerts | Test suppression window separately |
+
+---
+
+# Chapter 15 — Sources & Verification Notes
+
+**Part:** V — Reference & Sources  
+**Type:** Reference
+
+**Why this exists:** Every detection and query in this guide should be traceable to its source. Official Splunk documentation is the authority for syntax, function behavior, and product support. Community examples are useful for learning patterns but must not override current product documentation.
+
+**What it is:** Official Splunk documentation references, community sources, evidence standards, and verification notes for all examples in this guide.
+
+**How to use it:** When writing or adapting a detection, check the official documentation for the commands and functions you use. Verify examples against your Splunk version. Cite sources when sharing detections with your team.
+
+**What can go wrong:** Documentation changes between Splunk versions. Community examples may use deprecated syntax. Examples tested on one Splunk version may not work on another.
+
+---
+
+## Official Splunk Documentation
+
+### Search Processing Language (SPL)
+
+- [Search Reference](https://docs.splunk.com/Documentation/Splunk/latest/SearchReference) — Complete SPL command reference
+- [Search Manual](https://docs.splunk.com/Documentation/Splunk/latest/Search) — Search concepts and workflows
+- [SPL2 Search Reference](https://docs.splunk.com/Documentation/Splunk/latest/SearchReference/SPL2SearchRef) — SPL2 structured syntax
+- [SPL2 to SPL Cheat Sheet](https://docs.splunk.com/Documentation/Splunk/latest/Search/SPL2toSPLCheatSheet) — Syntax mapping
+
+### Functions
+
+- [Eval Functions](https://docs.splunk.com/Documentation/Splunk/latest/SearchReference/EvalFunctions) — `if()`, `case()`, `match()`, `coalesce()`, `tonumber()`, etc.
+- [Multivalue Functions](https://docs.splunk.com/Documentation/Splunk/latest/SearchReference/MultivalueEvalFunctions) — `mvcount()`, `mvindex()`, `mvjoin()`, `mvfilter()`, `mvexpand()`
+- [Statistical Functions](https://docs.splunk.com/Documentation/Splunk/latest/SearchReference/StatisticalAggregationFunctions) — `stats`, `eventstats`, `streamstats` functions
+
+### Data Ingestion & Parsing
+
+- [Getting Data In](https://docs.splunk.com/Documentation/Splunk/latest/Data) — Data ingestion overview
+- [props.conf and transforms.conf](https://docs.splunk.com/Documentation/Splunk/latest/Admin/Propsconf) — Index-time field extraction
+- [SEDCMD and INGEST_EVAL](https://docs.splunk.com/Documentation/Splunk/latest/Data/Anonymizedatawithconfigurationfiles) — Ingest-time masking and evaluation
+
+### Edge/Ingest Processor
+
+- [Edge Processor Documentation](https://docs.splunk.com/Documentation/Splunk/latest/Data/Useedgeprocessorsforsplunkcloudplatform) — Edge Processor concepts and configuration
+- [Ingest Processor Documentation](https://docs.splunk.com/Documentation/Splunk/latest/Data/Useingestprocessortotransferdata) — Ingest Processor concepts
+- [SPL2 Pipeline Commands](https://docs.splunk.com/Documentation/Splunk/latest/Data/SPL2pipelinecommands) — Pipeline command reference for EP/IP
+
+### Dashboards & Visualization
+
+- [Dashboard Overview](https://docs.splunk.com/Documentation/Splunk/latest/Viz/Overview) — Dashboard creation and configuration
+- [Visualization Reference](https://docs.splunk.com/Documentation/Splunk/latest/Viz/Visualizationreference) — Chart types and options
+
+### MITRE ATT&CK
+
+- [MITRE ATT&CK Enterprise Matrix](https://attack.mitre.org/matrices/enterprise/) — Technique IDs for detection mapping
+- [MITRE ATT&CK for Cloud](https://attack.mitre.org/matrices/enterprise/cloud/) — Cloud-specific techniques
+
+---
+
+## Evidence Standard (Required for All Examples)
+
+Every substantial example in this guide follows this standard:
+
+| Requirement | Description |
+|-------------|-------------|
+| **Product & Version** | Splunk Enterprise 9.x / Cloud, Edge Processor, Ingest Processor |
+| **Syntax Family** | Classic SPL or SPL2 (explicitly stated) |
+| **SPL2 Compatibility Profile** | `splunkd` (Search), `edgeProcessor`, `ingestProcessor`, `federatedSearch` |
+| **Input Example** | Small synthetic event showing relevant fields |
+| **Exact Query/Pipeline** | Copy-pasteable SPL/SPL2 |
+| **Expected Output** | Table or description of result |
+| **Why This Command** | Explanation of classification & intent |
+| **Execution/Performance Note** | Where it runs, memory impact, boundary crossing |
+| **Official Splunk Reference** | Link to current docs |
+| **Community/Article Reference** | Only when adding practical context (not overriding docs) |
+
+**Official documentation is the authority.** Community answers and articles are useful for learning patterns and troubleshooting, but must not override current product documentation.
+
+---
+
+## Splunk Community & GitHub
+
+### Official Splunk Repositories
+- [Splunk/splunk-sdk-python](https://github.com/splunk/splunk-sdk-python) — Splunk SDK for Python
+- [Splunk/splunk-sdk-java](https://github.com/splunk/splunk-sdk-java) — Splunk SDK for Java
+
+### Community Repositories (Practical Examples)
+- [splunk/security_content](https://github.com/splunk/security_content) — Splunk Security Content (ESCU) — detection content, macros, lookups
+- [splunk/appinspect](https://github.com/splunk/appinspect) — App inspection tool for Splunk apps
+
+### Splunk Community Discussions
+- [Splunk Community](https://community.splunk.com/) — Official community forum
+- [Splunk Answers](https://answers.splunk.com/) — Q&A site for Splunk questions
+
+---
+
+## Version History
+
+| Version | Date | Changes |
+|---------|------|---------|
+| 1.0 | 13 December 2026 | Initial release: 15 chapters, command reference, detection patterns, common detection patterns, labs |
+
+---
+
+## Contributing
+
+This is a living reference. Issues and pull requests are welcome for:
+
+- New detection patterns with working examples
+- Corrections to SPL syntax or command classifications
+- Additional MITRE ATT&CK technique mappings
+- Improved explanations or clearer examples
+- Cross-platform translations (CQL / YARA-L → SPL)
+
+**Contribution requirements:**
+
+1. Provide a reproducible example (tested against Splunk where possible)
+2. Identify the product and version (Splunk Enterprise/Cloud version, Edge Processor, Ingest Processor)
+3. Show expected output or behavior
+4. Cite the official Splunk documentation supporting the claim
+
+**Official documentation is the authority.** Community examples are useful for learning patterns but must not override current product documentation.
+
+
