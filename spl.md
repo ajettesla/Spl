@@ -27,10 +27,11 @@
 ### Part VI — Performance & Optimization
 - [Chapter 7 — Performance, Reference & Cheat Sheets](#chapter-7--performance-reference--cheat-sheets) — **Reference**
 - [Chapter 13 — Performance, Reference & Cheat Sheets Additions](#chapter-13--performance-reference--cheat-sheets-additions) — **Reference**
-- [Chapter 14 — SPL2 Deep Dive](#chapter-14--spl2-deep-dive-reference) — **Reference
+- [Chapter 14 — SPL2 Deep Dive](#chapter-14--spl2-deep-dive-reference) — **Reference**
 
 ### Part VII — Practice
 - [Chapter 15 — Cross-Platform Detection Scenarios](#chapter-15--cross-platform-detection-scenarios-appendix) — **Reference**
+- [Chapter 16 — Practice Exercises](#chapter-16--practice-exercises) — **Practice**
 
 ### Appendix
 - [Appendix A — SPL2 Edge Processor Deep Dive (official-doc-cited)](#appendix-a--spl2-edge-processor-deep-dive) — **Reference**
@@ -9364,7 +9365,115 @@ $click.name2$ — Click event token
 |----------|-------|
 | **SPL** | `| stats sum(bytes_out) AS total_out BY user \| where total_out > 10000000` |
 | **CQL** | `timeChart(span=1h, function=sum(BytesOut), series=User) \| sum > (baseline_avg * 5)` |
-| **YARA-L** | `outcome: $outbound_bytes = sum($e.network.sent_bytes)` + threshold condition |
+| **YARA-L** | \`outcome: $outbound_bytes = sum($e.network.sent_bytes)\` + threshold condition |
 
 ---
+
+# Chapter 16 — Practice Exercises
+
+**Part:** VII — Practice  
+**Type:** Practice
+
+**Why this exists:** Reading SPL is not the same as writing SPL. Practice builds muscle memory and helps you recognize when a query is wrong.
+
+**What it is:** Five hands-on exercises with synthetic data and answer keys.
+
+**How to use it:** Try each exercise before checking the answer. Adapt examples to your environment.
+
+**What can go wrong:** Examples use synthetic data; your environment may have different field names or event volumes.
+
+---
+
+### Exercise 1: Basic Filtering
+
+**Task:** Find all failed Windows logons from the last hour.
+
+```spl
+index=windows EventCode=4625 earliest=-1h
+| stats count BY user, src_ip
+| where count >= 3
+```
+
+**Expected output:** Users with 3+ failed logons and their source IPs.
+
+---
+
+### Exercise 2: Multivalue Fields
+
+**Task:** Expand multivalued `user` field and count events per user.
+
+```spl
+index=windows
+| mvexpand user
+| stats count BY user
+```
+
+**Expected output:** One row per user with event counts.
+
+---
+
+### Exercise 3: Time-Based Analysis
+
+**Task:** Find failed logons per 5-minute bucket.
+
+```spl
+index=windows EventCode=4625
+| bin _time span=5m
+| stats count BY _time
+| where count > 10
+```
+
+**Expected output:** Time buckets with more than 10 failures.
+
+---
+
+### Exercise 4: Lookup Enrichment
+
+**Task:** Enrich authentication events with asset criticality.
+
+```spl
+index=windows EventCode=4624
+| lookup asset_inventory host AS ComputerName OUTPUT criticality
+| where criticality="critical"
+| table _time, user, ComputerName, criticality
+```
+
+**Expected output:** Successful logons to critical assets.
+
+---
+
+### Exercise 5: Transaction Correlation
+
+**Task:** Find logons without matching logoffs within 30 minutes.
+
+```spl
+index=windows (EventCode=4624 OR EventCode=4647)
+| transaction user, src_ip maxspan=30m startswith=eval(EventCode=4624) endswith=eval(EventCode=4647)
+| where eventcount=1
+| table _time, user, src_ip
+```
+
+**Expected output:** Logons without corresponding logoffs within 30 minutes.
+
+---
+
+## Contributing
+
+This is a living reference. Issues and pull requests are welcome for:
+
+- New detection patterns with working examples
+- Corrections to SPL syntax or command classifications
+- Additional MITRE ATT&CK technique mappings
+- Improved explanations or clearer examples
+- Cross-platform translations (CQL / YARA-L → SPL)
+
+**Contribution requirements:**
+
+1. Provide a reproducible example (tested against Splunk where possible)
+2. Identify the product and version (Splunk Enterprise/Cloud version, Edge Processor, Ingest Processor)
+3. Show expected output or behavior
+4. Cite the official Splunk documentation supporting the claim
+
+**Official documentation is the authority.** Community examples are useful for learning patterns but must not override current product documentation.
+
 
